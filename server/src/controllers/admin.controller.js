@@ -92,7 +92,7 @@ const getPendingDisbursements = async (req, res) => {
       include: {
         applicant: { include: { profile: true } },
         scholarship: true,
-        disbursements: true
+        disbursement: true
       }
     });
 
