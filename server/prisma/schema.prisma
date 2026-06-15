@@ -1,0 +1,277 @@
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "library"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── ENUMS ───────────────────────────────────────────────────────────────────
+
+enum Role {
+  APPLICANT
+  REVIEWER
+  ADMIN
+}
+
+enum ApplicationStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  SHORTLISTED
+  APPROVED
+  REJECTED
+  DISBURSED
+}
+
+enum DocumentType {
+  REPORT_CARD
+  BIRTH_CERTIFICATE
+  INCOME_TAX_RETURN
+  CERTIFICATE_OF_INDIGENCY
+  RESIDENCY_CERTIFICATE
+  SCHOOL_ENROLLMENT
+  OTHER
+}
+
+enum DisbursementStatus {
+  PENDING
+  PROCESSING
+  RELEASED
+  FAILED
+}
+
+// ─── USER & AUTH ─────────────────────────────────────────────────────────────
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  role      Role     @default(APPLICANT)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  profile       ApplicantProfile?
+  applications  Application[]
+  reviews       Review[]
+  notifications Notification[]
+}
+
+model ApplicantProfile {
+  id     Int  @id @default(autoincrement())
+  userId Int  @unique
+  user   User @relation(fields: [userId], references: [id])
+
+  // Personal
+  firstName     String
+  lastName      String
+  middleName    String?
+  birthDate     DateTime?
+  gender        String?
+  contactNumber String?
+  address       String?
+  purok         String?
+
+  // Family & Financial
+  monthlyIncome    Float?
+  numberOfSiblings Int     @default(0)
+  parentStatus     String? // "Both", "Single", "Orphan"
+  guardianName     String?
+  guardianContact  String?
+
+  // Academic
+  currentSchool String?
+  yearLevel     String?
+  course        String?
+  gwa           Float?
+  schoolYear    String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ─── SCHOLARSHIP ─────────────────────────────────────────────────────────────
+
+model Scholarship {
+  id               Int      @id @default(autoincrement())
+  name             String
+  description      String
+  slots            Int
+  allowanceAmount  Float
+  applicationStart DateTime
+  applicationEnd   DateTime
+  isActive         Boolean  @default(true)
+  isRenewable      Boolean  @default(false)
+  createdAt        DateTime @default(now())
+
+  criteria      EligibilityCriteria?
+  applications  Application[]
+  disbursements Disbursement[]
+  announcements Announcement[]
+}
+
+model EligibilityCriteria {
+  id            Int         @id @default(autoincrement())
+  scholarshipId Int         @unique
+  scholarship   Scholarship @relation(fields: [scholarshipId], references: [id])
+
+  minGwa           Float?
+  maxMonthlyIncome Float?
+
+  requiredYearLevels String[]
+  requiredCourses    String[]
+}
+
+// ─── APPLICATION ─────────────────────────────────────────────────────────────
+
+model Application {
+  id            Int         @id @default(autoincrement())
+  applicantId   Int
+  applicant     User        @relation(fields: [applicantId], references: [id])
+  scholarshipId Int
+  scholarship   Scholarship @relation(fields: [scholarshipId], references: [id])
+
+  status     ApplicationStatus @default(DRAFT)
+  isEligible Boolean?
+  totalScore Float?
+  rank       Int?
+  remarks    String?
+
+  // Renewal tracking
+  isRenewal     Boolean @default(false)
+  renewedFromId Int? // Points to previous year's Application.id
+
+  submittedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  documents        Document[]
+  reviews          Review[]
+  statusHistory    StatusHistory[]
+  disbursement     Disbursement?
+  gradeSubmissions GradeSubmission[]
+
+  @@unique([applicantId, scholarshipId, isRenewal])
+}
+
+// ─── DOCUMENTS ───────────────────────────────────────────────────────────────
+
+model Document {
+  id            Int         @id @default(autoincrement())
+  applicationId Int
+  application   Application @relation(fields: [applicationId], references: [id])
+
+  documentType DocumentType
+  fileName     String
+  fileUrl      String
+  fileSize     Int?
+  mimeType     String?
+
+  // OCR / AI Verification
+  isVerified       Boolean @default(false)
+  ocrRawText       String?
+  ocrData          Json?
+  ocrConfidence    Float? // 0.0 to 1.0 confidence score
+  verificationNote String?
+
+  uploadedAt DateTime @default(now())
+}
+
+// ─── REVIEW & SCORING ────────────────────────────────────────────────────────
+
+model Review {
+  id            Int         @id @default(autoincrement())
+  applicationId Int
+  application   Application @relation(fields: [applicationId], references: [id])
+  reviewerId    Int
+  reviewer      User        @relation(fields: [reviewerId], references: [id])
+
+  academicScore  Float? // out of 40
+  financialScore Float? // out of 40
+  residencyScore Float? // out of 20
+  totalScore     Float? // sum = max 100
+
+  comments   String?
+  reviewedAt DateTime @default(now())
+
+  @@unique([applicationId, reviewerId])
+}
+
+// ─── STATUS HISTORY ──────────────────────────────────────────────────────────
+
+model StatusHistory {
+  id            Int         @id @default(autoincrement())
+  applicationId Int
+  application   Application @relation(fields: [applicationId], references: [id])
+
+  fromStatus ApplicationStatus?
+  toStatus   ApplicationStatus
+  changedBy  Int
+  reason     String?
+  changedAt  DateTime           @default(now())
+}
+
+// ─── DISBURSEMENT ────────────────────────────────────────────────────────────
+
+model Disbursement {
+  id            Int         @id @default(autoincrement())
+  applicationId Int         @unique
+  application   Application @relation(fields: [applicationId], references: [id])
+  scholarshipId Int
+  scholarship   Scholarship @relation(fields: [scholarshipId], references: [id])
+
+  amount             Float
+  disbursementStatus DisbursementStatus @default(PENDING)
+  paymentMethod      String // "GCash", "BankTransfer", "Cash"
+  accountNumber      String?
+  accountName        String?
+  referenceNumber    String?
+  scheduledDate      DateTime?
+  releasedAt         DateTime?
+}
+
+// ─── ACADEMIC MONITORING ─────────────────────────────────────────────────────
+
+model GradeSubmission {
+  id            Int         @id @default(autoincrement())
+  applicationId Int
+  application   Application @relation(fields: [applicationId], references: [id])
+
+  semester    String
+  gwa         Float
+  fileUrl     String?
+  isAtRisk    Boolean  @default(false)
+  submittedAt DateTime @default(now())
+
+  @@unique([applicationId, semester])
+}
+
+// ─── ANNOUNCEMENTS ───────────────────────────────────────────────────────────
+
+model Announcement {
+  id            Int          @id @default(autoincrement())
+  scholarshipId Int?
+  scholarship   Scholarship? @relation(fields: [scholarshipId], references: [id])
+
+  title     String
+  message   String
+  visibleTo String    @default("ALL") // "ALL" or "APPLICANTS"
+  expiresAt DateTime?
+  createdAt DateTime  @default(now())
+}
+
+// ─── NOTIFICATIONS ───────────────────────────────────────────────────────────
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  link      String? // Deep link to relevant page (e.g. "/applicant/applications/5")
+  createdAt DateTime @default(now())
+}

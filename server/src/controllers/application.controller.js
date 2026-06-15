@@ -1,0 +1,229 @@
+const prisma = require('../config/db');
+
+// @desc    Start or Get Application for Scholarship
+// @route   POST /api/applications/:scholarshipId
+// @access  Private (Applicant)
+const startApplication = async (req, res) => {
+  try {
+    const scholarshipId = parseInt(req.params.scholarshipId, 10);
+    const userId = req.user.id;
+
+    // Check if scholarship exists
+    const scholarship = await prisma.scholarship.findUnique({ where: { id: scholarshipId } });
+    if (!scholarship) return res.status(404).json({ message: 'Scholarship not found' });
+
+    // Removed profile check to allow creating DRAFT and showing profile completion UI in frontend
+
+    // Find existing application
+    let application = await prisma.application.findFirst({
+      where: { applicantId: userId, scholarshipId }
+    });
+
+    // Create if not exists
+    if (!application) {
+      application = await prisma.application.create({
+        data: {
+          applicantId: userId,
+          scholarshipId,
+          status: 'DRAFT',
+          submittedAt: null
+        }
+      });
+    }
+
+    res.status(200).json(application);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    Upload document for application
+// @route   POST /api/applications/:id/documents
+// @access  Private (Applicant)
+const uploadDocument = async (req, res) => {
+  try {
+    const applicationId = parseInt(req.params.id, 10);
+    const documentType = req.body.type; // e.g. BIRTH_CERTIFICATE, REPORT_CARD
+
+    if (!req.file) {
+      return res.status(400).json({ message: 'Please upload a file' });
+    }
+
+    if (!documentType) {
+      return res.status(400).json({ message: 'Please specify document type' });
+    }
+
+    // Verify application belongs to user
+    const application = await prisma.application.findFirst({
+      where: { id: applicationId, applicantId: req.user.id }
+    });
+
+    if (!application) return res.status(404).json({ message: 'Application not found' });
+    if (application.status !== 'DRAFT') return res.status(400).json({ message: 'Cannot upload to submitted application' });
+
+    // Delete existing document of this type if any
+    const existingDoc = await prisma.document.findFirst({
+      where: { applicationId, documentType }
+    });
+
+    if (existingDoc) {
+      await prisma.document.delete({ where: { id: existingDoc.id } });
+      // Note: Ideally delete the physical file too, simplified for now
+    }
+
+    // Create new document record
+    const document = await prisma.document.create({
+      data: {
+        applicationId,
+        documentType,
+        fileName: req.file.originalname,
+        fileUrl: `/uploads/${req.file.filename}`,
+        fileSize: req.file.size,
+        mimeType: req.file.mimetype
+      }
+    });
+
+    res.status(201).json(document);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    Submit application
+// @route   POST /api/applications/:id/submit
+// @access  Private (Applicant)
+const submitApplication = async (req, res) => {
+  try {
+    const applicationId = parseInt(req.params.id, 10);
+
+    const application = await prisma.application.findFirst({
+      where: { id: applicationId, applicantId: req.user.id }
+    });
+
+    if (!application) return res.status(404).json({ message: 'Application not found' });
+    if (application.status !== 'DRAFT') return res.status(400).json({ message: 'Application already submitted' });
+
+    // Ensure documents exist (naive check)
+    const docs = await prisma.document.findMany({ where: { applicationId } });
+    if (docs.length === 0) return res.status(400).json({ message: 'Please upload required documents' });
+
+    // Submit
+    const updatedApplication = await prisma.application.update({
+      where: { id: applicationId },
+      data: { status: 'SUBMITTED', submittedAt: new Date() }
+    });
+
+    // Log status history
+    await prisma.statusHistory.create({
+      data: {
+        applicationId,
+        status: 'SUBMITTED',
+        remarks: 'Application submitted by user',
+        changedById: req.user.id
+      }
+    });
+
+    res.status(200).json(updatedApplication);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    Get user's applications
+// @route   GET /api/applications/my-applications
+// @access  Private (Applicant)
+const getMyApplications = async (req, res) => {
+  try {
+    const applications = await prisma.application.findMany({
+      where: { applicantId: req.user.id },
+      include: {
+        scholarship: true,
+        documents: true
+      },
+      orderBy: { updatedAt: 'desc' }
+    });
+
+    res.status(200).json(applications);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    Get specific application
+// @route   GET /api/applications/:id
+// @access  Private
+const getApplicationById = async (req, res) => {
+  try {
+    const application = await prisma.application.findUnique({
+      where: { id: parseInt(req.params.id, 10) },
+      include: {
+        scholarship: true,
+        documents: true,
+        applicant: { include: { profile: true } },
+        reviews: {
+          include: {
+            reviewer: {
+              include: {
+                profile: true
+              }
+            }
+          }
+        }
+      }
+    });
+
+    if (!application) return res.status(404).json({ message: 'Application not found' });
+
+    // Authorization check
+    if (application.applicantId !== req.user.id && req.user.role === 'APPLICANT') {
+      return res.status(403).json({ message: 'Not authorized' });
+    }
+
+    res.status(200).json(application);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    Get application status history
+// @route   GET /api/applications/:id/history
+// @access  Private
+const getApplicationHistory = async (req, res) => {
+  try {
+    const applicationId = parseInt(req.params.id, 10);
+    const application = await prisma.application.findFirst({
+      where: { id: applicationId }
+    });
+
+    if (!application) return res.status(404).json({ message: 'Application not found' });
+
+    // Authorization check
+    if (application.applicantId !== req.user.id && req.user.role === 'APPLICANT') {
+      return res.status(403).json({ message: 'Not authorized' });
+    }
+
+    const history = await prisma.statusHistory.findMany({
+      where: { applicationId },
+      orderBy: { changedAt: 'asc' }
+    });
+
+    res.status(200).json(history);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+module.exports = {
+  startApplication,
+  uploadDocument,
+  submitApplication,
+  getMyApplications,
+  getApplicationById,
+  getApplicationHistory
+};

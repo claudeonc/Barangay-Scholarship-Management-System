@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary-bg: #FAFAFA;
+  --color-panel: #FFFFFF;
+  --color-accent: #B08D6A;
+  --color-accent-hover: #967554;
+  --color-text-primary: #1E293B;
+  --color-text-secondary: #64748B;
+  --color-border-light: #E2E8F0;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  @apply bg-primary-bg text-text-primary;
+}
+
+code {
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+    monospace;
+}

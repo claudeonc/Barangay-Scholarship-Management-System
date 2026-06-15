@@ -1,0 +1,46 @@
+# Dependency directories
+node_modules/
+
+# dotenv environment variables file
+.env
+.env.test
+.env.production
+.env.local
+
+# Prisma generated
+/generated/prisma
+/prisma/generated/
+
+# Uploads directory
+uploads/
+
+# Build output
+dist/
+build/
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# OS metadata
+.DS_Store
+Thumbs.db
+
+# Coverage directory
+coverage/
+.nyc_output
+
+# Cache
+.npm
+.eslintcache
+.cache

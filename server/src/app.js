@@ -1,0 +1,38 @@
+const express = require('express');
+const cors = require('cors');
+
+const app = express();
+
+// Middlewares
+app.use(cors());
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+
+// Basic Health Check Route
+app.get('/api/health', (req, res) => {
+  res.status(200).json({ status: 'ok', message: 'Server is running' });
+});
+
+// Feature routes
+app.use('/api/auth', require('./routes/auth.routes'));
+app.use('/api/profile', require('./routes/profile.routes'));
+app.use('/api/scholarships', require('./routes/scholarship.routes'));
+app.use('/api/applications', require('./routes/application.routes'));
+app.use('/api/reviews', require('./routes/review.routes'));
+app.use('/api/admin', require('./routes/admin.routes'));
+app.use('/api/notifications', require('./routes/notification.routes'));
+app.use('/api/grades', require('./routes/grade.routes'));
+app.use('/api/announcements', require('./routes/announcement.routes'));
+app.use('/api/export', require('./routes/export.routes'));
+
+// Serve static files from uploads directory
+const path = require('path');
+app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+
+// Global Error Handler placeholder
+app.use((err, req, res, next) => {
+  console.error(err.stack);
+  res.status(500).json({ error: 'Something went wrong!' });
+});
+
+module.exports = app;
