@@ -178,7 +178,7 @@ const ApplicationReview = () => {
                       </div>
                     </div>
                     <a
-                      href={`http://localhost:5000${doc.fileUrl}`}
+                      href={`${import.meta.env.VITE_API_URL || 'http://localhost:5000'}${doc.fileUrl}`}
                       target="_blank"
                       rel="noreferrer"
                       className="px-4 py-2 bg-accent/5 text-text-primary rounded-lg text-sm font-medium hover:bg-accent/10 transition-colors"

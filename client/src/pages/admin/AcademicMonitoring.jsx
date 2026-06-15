@@ -115,7 +115,7 @@ const AcademicMonitoring = () => {
                         <div className="flex items-center justify-end gap-3">
                           {record.fileUrl && (
                             <a 
-                              href={`http://localhost:5000${record.fileUrl}`} 
+                              href={`${import.meta.env.VITE_API_URL || 'http://localhost:5000'}${record.fileUrl}`} 
                               target="_blank" 
                               rel="noreferrer"
                               className="text-accent hover:text-text-primary"
