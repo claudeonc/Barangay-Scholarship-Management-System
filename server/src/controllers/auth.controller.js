@@ -3,6 +3,7 @@ const crypto = require('crypto');
 const prisma = require('../config/db');
 const { generateToken } = require('../utils/jwt.utils');
 const { sendVerificationEmail } = require('../utils/emailService');
+// const { sendVerificationEmail } = require('../utils/resendService');
 
 // @desc    Register a new applicant user
 // @route   POST /api/auth/register
