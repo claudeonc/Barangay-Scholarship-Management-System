@@ -51,10 +51,12 @@ model User {
   email         String   @unique
   password      String
   plainPassword String?
-  role          Role     @default(APPLICANT)
-  isActive      Boolean  @default(true)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  role             Role     @default(APPLICANT)
+  isActive         Boolean  @default(true)
+  isEmailVerified  Boolean  @default(false)
+  verificationToken String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
   profile       ApplicantProfile?
   applications  Application[]

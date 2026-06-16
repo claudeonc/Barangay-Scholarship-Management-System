@@ -1,6 +1,8 @@
 const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
 const prisma = require('../config/db');
 const { generateToken } = require('../utils/jwt.utils');
+const { sendVerificationEmail } = require('../utils/emailService');
 
 // @desc    Register a new applicant user
 // @route   POST /api/auth/register
@@ -16,7 +18,12 @@ const registerUser = async (req, res) => {
     // Check if user exists
     const userExists = await prisma.user.findUnique({ where: { email } });
     if (userExists) {
-      return res.status(400).json({ message: 'User already exists' });
+      if (!userExists.isEmailVerified) {
+        return res.status(400).json({ 
+          message: 'An account with this email already exists but is not verified. Please check your inbox for the verification link.' 
+        });
+      }
+      return res.status(400).json({ message: 'An account with this email already exists' });
     }
 
     // Hash password
@@ -26,6 +33,9 @@ const registerUser = async (req, res) => {
     // Public registration is APPLICANT only
     const userRole = 'APPLICANT';
 
+    // Generate email verification token
+    const verificationToken = crypto.randomBytes(32).toString('hex');
+
     // Create user and empty profile
     const user = await prisma.user.create({
       data: {
@@ -33,6 +43,8 @@ const registerUser = async (req, res) => {
         password: hashedPassword,
         plainPassword: password,
         role: userRole,
+        isEmailVerified: false,
+        verificationToken,
         profile: {
           create: {
             firstName,
@@ -43,11 +55,10 @@ const registerUser = async (req, res) => {
     });
 
     if (user) {
+      const origin = req.headers.origin || process.env.FRONTEND_URL;
+      await sendVerificationEmail(user.email, verificationToken, origin);
       res.status(201).json({
-        id: user.id,
-        email: user.email,
-        role: user.role,
-        token: generateToken(user.id, user.role),
+        message: 'Registration successful! Please check your email to verify your account.'
       });
     } else {
       res.status(400).json({ message: 'Invalid user data' });
@@ -71,6 +82,9 @@ const loginUser = async (req, res) => {
     if (user && (await bcrypt.compare(password, user.password))) {
       if (!user.isActive) {
          return res.status(403).json({ message: 'Account is deactivated' });
+      }
+      if (!user.isEmailVerified) {
+         return res.status(403).json({ message: 'Please verify your email before logging in. Check your inbox.' });
       }
 
       res.json({
@@ -103,8 +117,82 @@ const getMe = async (req, res) => {
   }
 };
 
+// @desc    Verify user email
+// @route   GET /api/auth/verify-email
+// @access  Public
+const verifyEmail = async (req, res) => {
+  try {
+    const { token } = req.query;
+
+    if (!token) {
+      return res.status(400).json({ message: 'Invalid or missing token' });
+    }
+
+    const user = await prisma.user.findFirst({
+      where: { verificationToken: token }
+    });
+
+    if (!user) {
+      return res.status(400).json({ message: 'Invalid token' });
+    }
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        isEmailVerified: true,
+        verificationToken: null,
+      }
+    });
+
+    res.status(200).json({ message: 'Email successfully verified' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    Resend verification email
+// @route   POST /api/auth/resend-verification
+// @access  Public
+const resendVerification = async (req, res) => {
+  try {
+    const { email } = req.body;
+
+    if (!email) {
+      return res.status(400).json({ message: 'Email is required' });
+    }
+
+    const user = await prisma.user.findUnique({ where: { email } });
+
+    if (!user) {
+      return res.status(400).json({ message: 'User not found' });
+    }
+
+    if (user.isEmailVerified) {
+      return res.status(400).json({ message: 'Email is already verified' });
+    }
+
+    // Generate new token
+    const verificationToken = crypto.randomBytes(32).toString('hex');
+    await prisma.user.update({
+      where: { email },
+      data: { verificationToken }
+    });
+
+    const origin = req.headers.origin || process.env.FRONTEND_URL;
+    await sendVerificationEmail(email, verificationToken, origin);
+
+    res.status(200).json({ message: 'Verification email resent successfully' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
 module.exports = {
   registerUser,
   loginUser,
   getMe,
+  verifyEmail,
+  resendVerification,
 };

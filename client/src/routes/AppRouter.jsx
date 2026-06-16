@@ -8,6 +8,7 @@ import ScholarshipPortal from '../pages/public/ScholarshipPortal';
 // Auth Pages
 import Login from '../pages/auth/Login';
 import Register from '../pages/auth/Register';
+import VerifyEmail from '../pages/auth/VerifyEmail';
 
 // Applicant Pages
 import Dashboard from '../pages/applicant/Dashboard';
@@ -50,6 +51,7 @@ const AppRouter = () => {
         <Route path="/scholarships" element={<ScholarshipPortal />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
 
         {/* Applicant Routes */}
         <Route element={<PrivateRoute allowedRoles={['APPLICANT']} />}>
