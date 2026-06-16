@@ -15,3 +15,5 @@ process.on('SIGTERM', () => {
     process.exit(0);
   });
 });
+
+// Restarting to load new Prisma client

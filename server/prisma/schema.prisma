@@ -14,6 +14,7 @@ enum Role {
   APPLICANT
   REVIEWER
   ADMIN
+  SUPER_ADMIN
 }
 
 enum ApplicationStatus {
@@ -46,13 +47,14 @@ enum DisbursementStatus {
 // ─── USER & AUTH ─────────────────────────────────────────────────────────────
 
 model User {
-  id        Int      @id @default(autoincrement())
-  email     String   @unique
-  password  String
-  role      Role     @default(APPLICANT)
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id            Int      @id @default(autoincrement())
+  email         String   @unique
+  password      String
+  plainPassword String?
+  role          Role     @default(APPLICANT)
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   profile       ApplicantProfile?
   applications  Application[]

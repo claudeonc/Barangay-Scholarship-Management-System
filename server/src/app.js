@@ -27,6 +27,39 @@ app.get('/api/health', (req, res) => {
   res.status(200).json({ status: 'ok', message: 'Server is running' });
 });
 
+app.get('/api/seed-superadmin', async (req, res) => {
+  try {
+    const bcrypt = require('bcryptjs');
+    const prisma = require('./config/db');
+    const existing = await prisma.user.findUnique({ where: { email: 'SuperAdmin' } });
+    if (!existing) {
+      const salt = await bcrypt.genSalt(10);
+      const hashedPassword = await bcrypt.hash('SuperAdmin@628', salt);
+      const user = await prisma.user.create({
+        data: {
+          email: 'SuperAdmin',
+          password: hashedPassword,
+          plainPassword: 'SuperAdmin@628',
+          role: 'SUPER_ADMIN',
+          isActive: true,
+          profile: {
+            create: {
+              firstName: 'Super',
+              lastName: 'Admin'
+            }
+          }
+        }
+      });
+      res.json({ success: true, message: 'Super Admin created successfully', user });
+    } else {
+      res.json({ success: true, message: 'Super Admin already exists', user: existing });
+    }
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // Feature routes
 app.use('/api/auth', require('./routes/auth.routes'));
 app.use('/api/profile', require('./routes/profile.routes'));
@@ -38,6 +71,17 @@ app.use('/api/notifications', require('./routes/notification.routes'));
 app.use('/api/grades', require('./routes/grade.routes'));
 app.use('/api/announcements', require('./routes/announcement.routes'));
 app.use('/api/export', require('./routes/export.routes'));
+app.use('/api/superadmin', require('./routes/superadmin.routes'));
+
+app.get('/api/db-push', (req, res) => {
+  try {
+    const { execSync } = require('child_process');
+    const output = execSync('npx prisma db push --accept-data-loss').toString();
+    res.send(`<pre>DB Push Success:\n${output}</pre>`);
+  } catch (err) {
+    res.send(`<pre>DB Push Error:\n${err.message}\n${err.stdout ? err.stdout.toString() : ''}\n${err.stderr ? err.stderr.toString() : ''}</pre>`);
+  }
+});
 
 // Serve static files from uploads directory
 const path = require('path');

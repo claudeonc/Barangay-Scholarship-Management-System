@@ -119,9 +119,9 @@ const updateApplicationStatus = async (req, res) => {
     await prisma.statusHistory.create({
       data: {
         applicationId,
-        status,
-        remarks: remarks || `Status updated to ${status}`,
-        changedById: reviewerId
+        toStatus: status,
+        reason: remarks || `Status updated to ${status}`,
+        changedBy: reviewerId
       }
     });
 

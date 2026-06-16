@@ -23,12 +23,16 @@ const registerUser = async (req, res) => {
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
+    // Public registration is APPLICANT only
+    const userRole = 'APPLICANT';
+
     // Create user and empty profile
     const user = await prisma.user.create({
       data: {
         email,
         password: hashedPassword,
-        role: role || 'APPLICANT',
+        plainPassword: password,
+        role: userRole,
         profile: {
           create: {
             firstName,

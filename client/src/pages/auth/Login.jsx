@@ -4,9 +4,10 @@ import { useAuth } from '../../context/AuthContext';
 import { WarningCircleIcon as WarningCircle, EyeSlashIcon as EyeSlash, EyeIcon as Eye } from '@phosphor-icons/react';
 
 const Login = () => {
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(localStorage.getItem('rememberedEmail') || '');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(!!localStorage.getItem('rememberedEmail'));
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
@@ -18,6 +19,12 @@ const Login = () => {
     setError('');
     
     try {
+      if (rememberMe) {
+        localStorage.setItem('rememberedEmail', email);
+      } else {
+        localStorage.removeItem('rememberedEmail');
+      }
+
       const user = await login(email, password);
       // Route based on role
       if (user.role === 'SUPER_ADMIN') navigate('/superadmin/dashboard');
@@ -84,6 +91,19 @@ const Login = () => {
                 )}
               </button>
             </div>
+          </div>
+
+          <div className="flex items-center">
+            <input
+              id="remember-me"
+              type="checkbox"
+              checked={rememberMe}
+              onChange={(e) => setRememberMe(e.target.checked)}
+              className="h-4 w-4 text-accent focus:ring-accent/20 border-gray-300 rounded transition-all cursor-pointer"
+            />
+            <label htmlFor="remember-me" className="ml-2 block text-sm text-gray-700 cursor-pointer">
+              Remember my email
+            </label>
           </div>
 
           <button
