@@ -29,6 +29,10 @@ import AcademicMonitoring from '../pages/admin/AcademicMonitoring';
 import Announcements from '../pages/admin/Announcements';
 import ExportData from '../pages/admin/ExportData';
 
+// Super Admin Pages
+import SuperAdminDashboard from '../pages/superadmin/SuperAdminDashboard';
+import ManageAccounts from '../pages/superadmin/ManageAccounts';
+
 // Shared Pages
 import Notifications from '../pages/shared/Notifications';
 import StatusTracker from '../pages/applicant/StatusTracker';
@@ -75,6 +79,12 @@ const AppRouter = () => {
           <Route path="/admin/grades/at-risk" element={<AcademicMonitoring />} />
           <Route path="/admin/announcements" element={<Announcements />} />
           <Route path="/admin/export" element={<ExportData />} />
+        </Route>
+
+        {/* Super Admin Routes */}
+        <Route element={<PrivateRoute allowedRoles={['SUPER_ADMIN']} />}>
+          <Route path="/superadmin/dashboard" element={<SuperAdminDashboard />} />
+          <Route path="/superadmin/accounts" element={<ManageAccounts />} />
         </Route>
 
         {/* Shared Authenticated Routes */}

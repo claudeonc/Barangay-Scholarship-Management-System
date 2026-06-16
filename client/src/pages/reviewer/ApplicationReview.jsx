@@ -4,7 +4,8 @@ import client from '../../api/client';
 import { 
   FileTextIcon as FileText, 
   CheckCircleIcon as CheckCircle, 
-  ArrowLeftIcon as ArrowLeft 
+  ArrowLeftIcon as ArrowLeft,
+  CaretDownIcon as CaretDown 
 } from '@phosphor-icons/react';
 import { useAuth } from '../../context/AuthContext';
 
@@ -114,8 +115,8 @@ const ApplicationReview = () => {
           </div>
         </div>
         <div className="flex justify-center gap-6 bg-white h-15 w-92 px-4 py-2 rounded-xl shadow-sm border border-gray-100 flex items-center gap-3">
-          <span className="text-xl text-gray-500">Current Status:</span>
-          <span className="font-bold text-gray-900 bg-gray-100 px-3 py-1 rounded-lg">{application.status}</span>
+          <span className="text-l text-gray-500">Current Status:</span>
+          <span className="font-bold text-l text-gray-900 bg-gray-100 px-3 py-1 rounded-lg">{application.status}</span>
         </div>
       </div>
 
@@ -193,7 +194,7 @@ const ApplicationReview = () => {
         </div>
 
         {/* Right Column: Evaluation Form */}
-        <div className="space-y-6">
+        <div className="flex flex-col justify-between space-y-6">
           <div className="bg-white rounded-2xl shadow-lg border border-accent/10 overflow-hidden sticky top-24">
             <div className="px-6 py-4 bg-accent text-white">
               <h3 className="font-bold">Evaluation & Scoring</h3>
@@ -304,29 +305,55 @@ const ApplicationReview = () => {
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-            <div className="px-6 py-4 border-b border-gray-200 bg-gray-100">
-              <h3 className="font-bold text-gray-900">Final Decision</h3>
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-900 overflow-hidden">
+            <div className="px-6 py-4 bg-gray-900 text-white">
+              <h3 className="font-bold">Final Decision</h3>
             </div>
             <div className="p-6 space-y-4">
-              <select
-                value={statusOverride}
-                onChange={(e) => setStatusOverride(e.target.value)}
-                className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-accent/50 focus:border-accent/50"
-              >
-                <option value="">Select final status...</option>
-                <option value="APPROVED">Approve</option>
-                <option value="WAITLISTED">Waitlist</option>
-                <option value="REJECTED">Reject</option>
-                <option value="NEEDS_REVISION">Needs Revision</option>
-              </select>
-              <button
-                onClick={handleStatusUpdate}
-                disabled={!statusOverride}
-                className="w-full py-2 bg-gray-900 text-white rounded-xl hover:bg-black transition-colors disabled:bg-gray-300"
-              >
-                Update Application Status
-              </button>
+              {['APPROVED', 'REJECTED', 'WAITLISTED', 'NEEDS_REVISION', 'SHORTLISTED', 'DISBURSED'].includes(application.status) ? (
+                <div className={`border rounded-xl p-4 flex items-start gap-3 ${
+                  application.status === 'APPROVED' || application.status === 'DISBURSED' ? 'bg-green-50 border-green-200 text-green-800' :
+                  application.status === 'REJECTED' ? 'bg-red-50 border-red-200 text-red-800' :
+                  'bg-yellow-50 border-yellow-200 text-yellow-800'
+                }`}>
+                  <CheckCircle className={`w-6 h-6 flex-shrink-0 mt-0.5 ${
+                    application.status === 'APPROVED' || application.status === 'DISBURSED' ? 'text-green-600' :
+                    application.status === 'REJECTED' ? 'text-red-600' :
+                    'text-yellow-600'
+                  }`} weight="fill" />
+                  <div>
+                    <h4 className="font-bold">Decision Reached</h4>
+                    <p className="text-sm mt-1 opacity-90">
+                      This application has been <strong>{application.status}</strong>.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="relative">
+                    <select
+                      value={statusOverride}
+                      onChange={(e) => setStatusOverride(e.target.value)}
+                      className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-accent/50 focus:border-accent/50 appearance-none pr-10"
+                    >
+                      <option value="">Select final status...</option>
+                      <option value="APPROVED">Approve</option>
+                      <option value="SHORTLISTED">Shortlist</option>
+                      <option value="REJECTED">Reject</option>
+                    </select>
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
+                      <CaretDown weight="bold" />
+                    </div>
+                  </div>
+                  <button
+                    onClick={handleStatusUpdate}
+                    disabled={!statusOverride}
+                    className="w-full py-2 bg-gray-900 text-white rounded-xl hover:bg-black transition-colors disabled:bg-gray-300"
+                  >
+                    Update Application Status
+                  </button>
+                </>
+              )}
             </div>
           </div>
 

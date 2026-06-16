@@ -83,7 +83,7 @@ const ApplicationList = () => {
                     Continue Draft
                   </Link>
                 )}
-                <Link to={`/applicant/applications/${app.id}`} className="flex-1 sm:flex-none text-center px-6 py-2 border border-gray-200 text-gray-700 rounded-xl font-medium hover:bg-gray-50 transition-colors">
+                <Link to={`/applicant/applications/${app.id}/status`} className="flex-1 sm:flex-none text-center px-6 py-2 border border-gray-200 text-gray-700 rounded-xl font-medium hover:bg-gray-50 transition-colors">
                   View Details
                 </Link>
               </div>

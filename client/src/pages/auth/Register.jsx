@@ -1,15 +1,14 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { WarningCircleIcon as WarningCircle, EyeSlashIcon as EyeSlash, EyeIcon as Eye } from '@phosphor-icons/react';
+import { WarningCircleIcon as WarningCircle, EyeSlashIcon as EyeSlash, EyeIcon as Eye, CaretDownIcon as CaretDown } from '@phosphor-icons/react';
 
 const Register = () => {
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
     email: '',
-    password: '',
-    role: 'APPLICANT'
+    password: ''
   });
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
@@ -32,16 +31,10 @@ const Register = () => {
         lastName: formData.lastName,
         email: formData.email,
         password: formData.password,
-        role: formData.role
+        role: 'APPLICANT'
       });
       
-      if (formData.role === 'ADMIN') {
-        navigate('/admin/dashboard');
-      } else if (formData.role === 'REVIEWER') {
-        navigate('/reviewer/dashboard');
-      } else {
-        navigate('/applicant/dashboard');
-      }
+      navigate('/applicant/dashboard');
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to register');
     } finally {
@@ -88,20 +81,6 @@ const Register = () => {
                 required
               />
             </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Account Type (Role)</label>
-            <select
-              name="role"
-              value={formData.role}
-              onChange={handleChange}
-              className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-accent/50 focus:ring-2 focus:ring-accent/20 outline-none transition-all bg-white"
-            >
-              <option value="APPLICANT">Applicant (Student)</option>
-              <option value="REVIEWER">Reviewer</option>
-              <option value="ADMIN">Administrator</option>
-            </select>
           </div>
 
           <div>

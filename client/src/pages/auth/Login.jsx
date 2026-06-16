@@ -20,7 +20,8 @@ const Login = () => {
     try {
       const user = await login(email, password);
       // Route based on role
-      if (user.role === 'APPLICANT') navigate('/applicant/dashboard');
+      if (user.role === 'SUPER_ADMIN') navigate('/superadmin/dashboard');
+      else if (user.role === 'APPLICANT') navigate('/applicant/dashboard');
       else if (user.role === 'REVIEWER') navigate('/reviewer/dashboard');
       else if (user.role === 'ADMIN') navigate('/admin/dashboard');
     } catch (err) {
@@ -46,9 +47,9 @@ const Login = () => {
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Email or Username</label>
             <input
-              type="email"
+              type="text"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-accent/50 focus:ring-2 focus:ring-accent/20 outline-none transition-all"

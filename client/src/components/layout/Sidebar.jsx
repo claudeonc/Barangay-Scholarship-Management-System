@@ -29,6 +29,11 @@ const Sidebar = ({ isOpen, toggleSidebar, navbarVisibleHeight = 64 }) => {
           { name: 'Announcements', path: '/admin/announcements', icon: Megaphone },
           { name: 'Export Data', path: '/admin/export', icon: Export },
         ];
+      case 'SUPER_ADMIN':
+        return [
+          { name: 'Dashboard', path: '/superadmin/dashboard', icon: SquaresFour },
+          { name: 'Manage Accounts', path: '/superadmin/accounts', icon: User },
+        ];
       default:
         return [];
     }
@@ -80,7 +85,7 @@ const Sidebar = ({ isOpen, toggleSidebar, navbarVisibleHeight = 64 }) => {
             })}
           </nav>
 
-          <div className="pt-6 border-t border-gray-100 mt-auto">
+          <div className="pt-6 border-t border-gray-300 mt-auto">
             <button
               onClick={logout}
               className="flex items-center gap-3 w-full px-4 py-3 rounded-xl text-red-600 hover:bg-red-50 transition-colors font-medium"

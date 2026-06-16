@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import client from '../../api/client';
-import { WarningIcon as Warning, ArrowLeftIcon as ArrowLeft } from '@phosphor-icons/react';
+import { WarningIcon as Warning, ArrowLeftIcon as ArrowLeft, CaretDownIcon as CaretDown } from '@phosphor-icons/react';
 
 const GradeSubmission = () => {
   const navigate = useNavigate();
@@ -107,18 +107,23 @@ const GradeSubmission = () => {
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Select Scholarship</label>
-                  <select 
-                    name="applicationId" 
-                    value={formData.applicationId} 
-                    onChange={handleChange}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-accent/50 focus:border-accent/50"
-                    required
-                  >
-                    <option value="">-- Choose --</option>
-                    {approvedApplications.map(app => (
-                      <option key={app.id} value={app.id}>{app.scholarship.name}</option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <select 
+                      name="applicationId" 
+                      value={formData.applicationId} 
+                      onChange={handleChange}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-accent/50 focus:border-accent/50 appearance-none pr-10"
+                      required
+                    >
+                      <option value="">-- Choose --</option>
+                      {approvedApplications.map(app => (
+                        <option key={app.id} value={app.id}>{app.scholarship.name}</option>
+                      ))}
+                    </select>
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
+                      <CaretDown weight="bold" />
+                    </div>
+                  </div>
                 </div>
 
                 <div>

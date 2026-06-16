@@ -1,29 +1,44 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import client from '../../api/client';
+import { useAuth } from '../../context/AuthContext';
 
 const ScholarshipPortal = () => {
+  const { user } = useAuth();
   const [scholarships, setScholarships] = useState([]);
+  const [myApplications, setMyApplications] = useState({});
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const fetchScholarships = async () => {
+    const fetchData = async () => {
       try {
-        const res = await client.get('/scholarships?isActive=true');
-        setScholarships(res.data);
+        const [scholarshipsRes, applicationsRes] = await Promise.all([
+          client.get('/scholarships?isActive=true'),
+          user?.role === 'APPLICANT' ? client.get('/applications/my-applications').catch(() => ({ data: [] })) : Promise.resolve({ data: [] })
+        ]);
+        
+        setScholarships(scholarshipsRes.data);
+        
+        const appMap = {};
+        if (applicationsRes.data && Array.isArray(applicationsRes.data)) {
+          applicationsRes.data.forEach(app => {
+            appMap[app.scholarshipId] = app;
+          });
+        }
+        setMyApplications(appMap);
       } catch (err) {
-        console.error('Failed to fetch scholarships', err);
+        console.error('Failed to fetch data', err);
       } finally {
         setLoading(false);
       }
     };
-    fetchScholarships();
-  }, []);
+    fetchData();
+  }, [user]);
 
   if (loading) {
     return (
       <div className="flex justify-center items-center h-64">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent"></div>
+        <p className="text-gray-500 font-medium">Getting Scholarship data...</p>
       </div>
     );
   }
@@ -82,12 +97,31 @@ const ScholarshipPortal = () => {
                 </div>
               </div>
               <div className="bg-gray-50 px-6 py-4 border-t border-gray-100 mt-auto">
-                <Link
-                  to={`/applicant/apply/${scholarship.id}`}
-                  className="w-full flex justify-center py-2 px-4 border border-transparent rounded-xl shadow-sm text-sm font-medium text-white bg-accent hover:bg-accent-hover transition-colors"
-                >
-                 Apply
-                </Link>
+                {myApplications[scholarship.id] ? (
+                  <div className="text-center">
+                    <span className={`inline-flex items-center px-4 py-2 rounded-xl text-sm font-bold w-full justify-center border transition-all ${
+                      myApplications[scholarship.id].status === 'APPROVED' || myApplications[scholarship.id].status === 'DISBURSED' ? 'bg-green-50 text-green-700 border-green-200' :
+                      myApplications[scholarship.id].status === 'REJECTED' ? 'bg-red-50 text-red-700 border-red-200' :
+                      myApplications[scholarship.id].status === 'NEEDS_REVISION' ? 'bg-orange-50 text-orange-700 border-orange-200' :
+                      myApplications[scholarship.id].status === 'SHORTLISTED' ? 'bg-yellow-50 text-yellow-700 border-yellow-200' :
+                      'bg-blue-50 text-blue-700 border-blue-200'
+                    }`}>
+                      {myApplications[scholarship.id].status === 'APPROVED' || myApplications[scholarship.id].status === 'DISBURSED' ? 'Approved' :
+                       myApplications[scholarship.id].status === 'REJECTED' ? 'Rejected' :
+                       myApplications[scholarship.id].status === 'NEEDS_REVISION' ? 'Needs Revision' :
+                       myApplications[scholarship.id].status === 'WAITLISTED' ? 'Waitlisted' :
+                       myApplications[scholarship.id].status === 'SHORTLISTED' ? 'Shortlisted' :
+                       'Applied (In review)'}
+                    </span>
+                  </div>
+                ) : (
+                  <Link
+                    to={`/applicant/apply/${scholarship.id}`}
+                    className="w-full flex justify-center py-2 px-4 border border-transparent rounded-xl shadow-sm text-sm font-medium text-white bg-accent hover:bg-accent-hover transition-colors"
+                  >
+                   Apply
+                  </Link>
+                )}
               </div>
             </div>
           ))}

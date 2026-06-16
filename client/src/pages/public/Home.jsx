@@ -27,14 +27,21 @@ const Home = () => {
         <div className="flex flex-col sm:flex-row gap-5">
           <Link
             to="/scholarships"
-            className="px-8 py-3.5 rounded-full text-base font-medium text-white bg-accent hover:bg-accent-hover shadow-sm hover:shadow-md transition-all active:scale-95"
+            className="w-full sm:w-auto min-w-[220px] text-center px-8 py-3.5 rounded-full text-base font-medium text-white bg-accent hover:bg-accent-hover shadow-sm hover:shadow-md transition-all active:scale-95"
           >
             Browse Scholarships
           </Link>
-          {!user && (
+          {user ? (
+            <Link
+              to={user.role === 'SUPER_ADMIN' ? '/superadmin/dashboard' : user.role === 'ADMIN' ? '/admin/dashboard' : user.role === 'REVIEWER' ? '/reviewer/dashboard' : '/applicant/dashboard'}
+              className="w-full sm:w-auto min-w-[220px] text-center px-8 py-3.5 rounded-full text-base font-medium text-text-primary bg-panel border border-border-light hover:border-accent/50 hover:bg-primary-bg transition-all active:scale-95"
+            >
+              Go to Dashboard
+            </Link>
+          ) : (
             <Link
               to="/register"
-              className="px-8 py-3.5 rounded-full text-base font-medium text-text-primary bg-panel border border-border-light hover:border-accent/50 hover:bg-primary-bg transition-all active:scale-95"
+              className="w-full sm:w-auto min-w-[220px] text-center px-8 py-3.5 rounded-full text-base font-medium text-text-primary bg-panel border border-border-light hover:border-accent/50 hover:bg-primary-bg transition-all active:scale-95"
             >
               Create Account
             </Link>

@@ -1,12 +1,76 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import client from '../../api/client';
-import { ArrowLeftIcon as ArrowLeft } from '@phosphor-icons/react';
+import { ArrowLeftIcon as ArrowLeft, CaretDownIcon as CaretDown } from '@phosphor-icons/react';
+import { PROGRAM_LIST } from '../../constants/programs';
+
+const maxBirthDate = new Date();
+maxBirthDate.setFullYear(maxBirthDate.getFullYear() - 10);
+const maxDateString = maxBirthDate.toISOString().split('T')[0];
+
+const SearchableSelect = ({ options, value, onChange, placeholder }) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const wrapperRef = useRef(null);
+
+  useEffect(() => {
+    function handleClickOutside(event) {
+      if (wrapperRef.current && !wrapperRef.current.contains(event.target)) {
+        setIsOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const filteredOptions = options.filter(opt => opt.toLowerCase().includes(search.toLowerCase()));
+
+  return (
+    <div ref={wrapperRef} className="relative w-full">
+       <div className="relative">
+         <input 
+           type="text" 
+           className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-accent/50 outline-none pr-10" 
+           placeholder={placeholder}
+           value={isOpen ? search : value}
+           onChange={(e) => { setSearch(e.target.value); setIsOpen(true); }}
+           onFocus={() => { setIsOpen(true); setSearch(''); }}
+         />
+         <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
+           <CaretDown weight="bold" />
+         </div>
+       </div>
+       {isOpen && (
+         <ul className="absolute z-10 w-full mt-1 bg-white border border-gray-200 rounded-xl shadow-lg max-h-60 overflow-y-auto">
+            {filteredOptions.map((opt, idx) => (
+              <li 
+                key={idx} 
+                className="px-4 py-2 hover:bg-gray-50 cursor-pointer text-sm text-gray-700"
+                onClick={() => { onChange(opt); setIsOpen(false); setSearch(''); }}
+              >
+                {opt}
+              </li>
+            ))}
+            {filteredOptions.length === 0 && (
+              <li className="px-4 py-2 text-sm text-gray-500 italic">No matches found</li>
+            )}
+            <li 
+              className="px-4 py-2 hover:bg-gray-50 cursor-pointer font-semibold text-accent text-sm border-t"
+              onClick={() => { onChange('Other'); setIsOpen(false); setSearch(''); }}
+            >
+              Other (Please specify)
+            </li>
+         </ul>
+       )}
+    </div>
+  );
+};
 
 const ProfileSetup = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
+  const [isOtherCourse, setIsOtherCourse] = useState(false);
   
   const [formData, setFormData] = useState({
     firstName: '', lastName: '', middleName: '', birthDate: '', gender: 'Male',
@@ -14,6 +78,7 @@ const ProfileSetup = () => {
     monthlyIncome: '', numberOfSiblings: '', parentStatus: 'Both', guardianName: '', guardianContact: '',
     currentSchool: '', yearLevel: '', course: '', gwa: '', schoolYear: ''
   });
+  const [initialData, setInitialData] = useState(null);
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -25,6 +90,11 @@ const ProfileSetup = () => {
             res.data.birthDate = res.data.birthDate.split('T')[0];
           }
           setFormData(res.data);
+          setInitialData(res.data);
+          
+          if (res.data.course && !PROGRAM_LIST.includes(res.data.course)) {
+            setIsOtherCourse(true);
+          }
         }
       } catch (err) {
         // 404 means no profile yet, which is fine
@@ -37,7 +107,19 @@ const ProfileSetup = () => {
   }, []);
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    let { name, value } = e.target;
+    
+    // Prevent numbers in name-related fields
+    if (['firstName', 'lastName'].includes(name)) {
+      value = value.replace(/[0-9]/g, '');
+    }
+
+    // Prevent irrelevant symbols in address and purok
+    if (['address', 'purok'].includes(name)) {
+      value = value.replace(/[^a-zA-Z0-9\s.,#ñÑ-]/g, '');
+    }
+    
+    setFormData({ ...formData, [name]: value });
   };
 
   const handleSubmit = async (e) => {
@@ -51,6 +133,27 @@ const ProfileSetup = () => {
       alert('Failed to save profile');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleReset = () => {
+    if (window.confirm("Are you sure you want to discard unsaved changes?")) {
+      if (initialData) {
+        setFormData(initialData);
+        if (initialData.course && !PROGRAM_LIST.includes(initialData.course)) {
+          setIsOtherCourse(true);
+        } else {
+          setIsOtherCourse(false);
+        }
+      } else {
+        setFormData({
+          firstName: '', lastName: '', middleName: '', birthDate: '', gender: 'Male',
+          contactNumber: '', address: '', purok: '',
+          monthlyIncome: '', numberOfSiblings: '', parentStatus: 'Both', guardianName: '', guardianContact: '',
+          currentSchool: '', yearLevel: '', course: '', gwa: '', schoolYear: ''
+        });
+        setIsOtherCourse(false);
+      }
     }
   };
 
@@ -87,15 +190,20 @@ const ProfileSetup = () => {
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Birth Date *</label>
-              <input type="date" name="birthDate" value={formData.birthDate} onChange={handleChange} required className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" />
+              <input type="date" name="birthDate" value={formData.birthDate} onChange={handleChange} max={maxDateString} required className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Gender *</label>
-              <select name="gender" value={formData.gender} onChange={handleChange} className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-accent/50 outline-none">
-                <option value="Male">Male</option>
-                <option value="Female">Female</option>
-                <option value="Other">Other</option>
-              </select>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Sex *</label>
+              <div className="relative">
+                <select name="gender" value={formData.gender} onChange={handleChange} className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-accent/50 outline-none appearance-none pr-10">
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Other">Other</option>
+                </select>
+                <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
+                  <CaretDown weight="bold" />
+                </div>
+              </div>
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">House No. / Street *</label>
@@ -126,19 +234,37 @@ const ProfileSetup = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Monthly Household Income (₱) *</label>
-              <input type="number" name="monthlyIncome" value={formData.monthlyIncome} onChange={handleChange} required className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" />
+              <div className="relative">
+                <select name="monthlyIncome" value={formData.monthlyIncome} onChange={handleChange} required className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-accent/50 outline-none appearance-none pr-10">
+                  <option value="" disabled>Select income range</option>
+                  <option value="5000">Below 10,000</option>
+                  <option value="15000">10,000 - 15,000</option>
+                  <option value="20000">15,001 - 20,000</option>
+                  <option value="30000">20,001 - 30,000</option>
+                  <option value="50000">30,001 - 50,000</option>
+                  <option value="100000">Above 50,000</option>
+                </select>
+                <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
+                  <CaretDown weight="bold" />
+                </div>
+              </div>
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Number of Siblings *</label>
-              <input type="number" name="numberOfSiblings" value={formData.numberOfSiblings} onChange={handleChange} required className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" />
+              <input type="number" name="numberOfSiblings" min="0" value={formData.numberOfSiblings} onChange={handleChange} required className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" />
             </div>
-            <div className="sm:col-span-2">
+            <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Parent Status *</label>
-              <select name="parentStatus" value={formData.parentStatus} onChange={handleChange} className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-accent/50 outline-none">
-                <option value="Both">Both Parents</option>
-                <option value="Single">Single Parent</option>
-                <option value="Orphan">Orphan</option>
-              </select>
+              <div className="relative">
+                <select name="parentStatus" value={formData.parentStatus} onChange={handleChange} className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-accent/50 outline-none appearance-none pr-10">
+                  <option value="Both">Both Parents</option>
+                  <option value="Single">Single Parent</option>
+                  <option value="Orphan">Orphan</option>
+                </select>
+                <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
+                  <CaretDown weight="bold" />
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -151,32 +277,114 @@ const ProfileSetup = () => {
               <label className="block text-sm font-medium text-gray-700 mb-1">Current School *</label>
               <input type="text" name="currentSchool" value={formData.currentSchool} onChange={handleChange} required className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" />
             </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Year Level *</label>
-              <input type="text" name="yearLevel" value={formData.yearLevel} onChange={handleChange} required placeholder="e.g. 1st Year College" className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" />
+            <div className="sm:col-span-2">
+              <label className="block text-sm font-medium text-gray-700 mb-1">Course/Program</label>
+              {!isOtherCourse ? (
+                <SearchableSelect 
+                  options={PROGRAM_LIST} 
+                  value={formData.course} 
+                  onChange={(val) => {
+                    if (val === 'Other') {
+                      setIsOtherCourse(true);
+                      setFormData({ ...formData, course: '' });
+                    } else {
+                      setFormData({ ...formData, course: val });
+                    }
+                  }} 
+                  placeholder="Search and select program..." 
+                />
+              ) : (
+                <div className="relative">
+                  <input 
+                    type="text" 
+                    name="course" 
+                    value={formData.course} 
+                    onChange={handleChange} 
+                    placeholder="Please specify your course/program" 
+                    required 
+                    className="w-full px-4 py-2 pr-12 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" 
+                  />
+                  <button 
+                    type="button"
+                    onClick={() => {
+                      setIsOtherCourse(false);
+                      setFormData({ ...formData, course: '' });
+                    }}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-gray-400 hover:text-accent transition-colors"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )}
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Course/Program</label>
-              <input type="text" name="course" value={formData.course} onChange={handleChange} className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" />
+              <label className="block text-sm font-medium text-gray-700 mb-1">Year Level *</label>
+              <div className="relative">
+                <select name="yearLevel" value={formData.yearLevel} onChange={handleChange} required className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-accent/50 outline-none appearance-none pr-10">
+                  <option value="" disabled>Select Year Level</option>
+                  <option value="1st Year">1st Year</option>
+                  <option value="2nd Year">2nd Year</option>
+                  <option value="3rd Year">3rd Year</option>
+                  <option value="4th Year">4th Year</option>
+                  <option value="5th Year">5th Year</option>
+                </select>
+                <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
+                  <CaretDown weight="bold" />
+                </div>
+              </div>
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">General Weighted Average (GWA) *</label>
-              <input type="number" step="0.01" name="gwa" value={formData.gwa} onChange={handleChange} required className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" />
+              <div className="relative">
+                <select name="gwa" value={formData.gwa} onChange={handleChange} required className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-accent/50 outline-none appearance-none pr-10">
+                  <option value="" disabled>Select GWA</option>
+                  <option value="1.00">1.00</option>
+                  <option value="1.25">1.25</option>
+                  <option value="1.50">1.50</option>
+                  <option value="1.75">1.75</option>
+                  <option value="2.00">2.00</option>
+                  <option value="2.25">2.25</option>
+                  <option value="2.50">2.50</option>
+                  <option value="2.75">2.75</option>
+                  <option value="3.00">3.00</option>
+                </select>
+                <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
+                  <CaretDown weight="bold" />
+                </div>
+              </div>
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">School Year *</label>
-              <input type="text" name="schoolYear" value={formData.schoolYear} onChange={handleChange} required placeholder="e.g. 2023-2024" className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" />
+              <div className="relative">
+                <select name="schoolYear" value={formData.schoolYear} onChange={handleChange} required className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-accent/50 outline-none appearance-none pr-10">
+                  <option value="" disabled>Select School Year</option>
+                  <option value="2023-2024">2023-2024</option>
+                  <option value="2024-2025">2024-2025</option>
+                  <option value="2025-2026">2025-2026</option>
+                  <option value="2026-2027">2026-2027</option>
+                </select>
+                <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
+                  <CaretDown weight="bold" />
+                </div>
+              </div>
             </div>
           </div>
         </div>
 
-        <div className="flex justify-end pt-4">
+        <div className="flex justify-end gap-4 pt-4">
+          <button
+            type="button"
+            onClick={handleReset}
+            className="w-48 py-3 bg-gray-200 text-gray-800 rounded-xl font-semibold hover:bg-gray-300 transition-colors"
+          >
+            Reset
+          </button>
           <button
             type="submit"
             disabled={loading}
-            className="px-8 py-3 bg-accent text-white rounded-xl font-semibold shadow-lg hover:bg-accent-hover transition-colors disabled:bg-accent/50"
+            className="w-48 py-3 bg-accent text-white rounded-xl font-semibold shadow-lg hover:bg-accent-hover transition-colors disabled:bg-accent/50"
           >
-            {loading ? 'Saving Profile...' : 'Save Profile'}
+            {loading ? 'Saving...' : 'Save Profile'}
           </button>
         </div>
       </form>

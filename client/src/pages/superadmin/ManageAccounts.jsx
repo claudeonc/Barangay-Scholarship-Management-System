@@ -1,0 +1,365 @@
+import { useState, useEffect } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import client from '../../api/client';
+import { ArrowLeftIcon as ArrowLeft, CaretDownIcon as CaretDown, MagnifyingGlassIcon as MagnifyingGlass, PlusIcon as Plus, EyeIcon as Eye, EyeSlashIcon as EyeSlash, PencilSimpleIcon as PencilSimple, TrashIcon as Trash, ToggleLeftIcon as ToggleLeft, ToggleRightIcon as ToggleRight, XIcon as X, WarningCircleIcon as WarningCircle } from '@phosphor-icons/react';
+
+const ManageAccounts = () => {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [roleFilter, setRoleFilter] = useState(searchParams.get('role') || '');
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editingUser, setEditingUser] = useState(null);
+  const [visiblePasswords, setVisiblePasswords] = useState({});
+  const [error, setError] = useState('');
+  const [createForm, setCreateForm] = useState({
+    firstName: '', lastName: '', email: '', password: '', role: 'REVIEWER'
+  });
+
+  const fetchUsers = async () => {
+    try {
+      const params = new URLSearchParams();
+      if (roleFilter) params.append('role', roleFilter);
+      if (search) params.append('search', search);
+      const res = await client.get(`/superadmin/users?${params.toString()}`);
+      setUsers(res.data);
+    } catch (err) {
+      console.error('Failed to fetch users', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchUsers();
+  }, [roleFilter]);
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    setLoading(true);
+    fetchUsers();
+  };
+
+  const handleCreate = async (e) => {
+    e.preventDefault();
+    setError('');
+    try {
+      await client.post('/superadmin/users', createForm);
+      setShowCreateModal(false);
+      setCreateForm({ firstName: '', lastName: '', email: '', password: '', role: 'REVIEWER' });
+      setLoading(true);
+      fetchUsers();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to create account');
+    }
+  };
+
+  const handleToggleActive = async (userId) => {
+    try {
+      await client.put(`/superadmin/users/${userId}/toggle`);
+      fetchUsers();
+    } catch (err) {
+      alert(err.response?.data?.message || 'Failed to toggle status');
+    }
+  };
+
+  const handleDelete = async (userId, email) => {
+    if (!window.confirm(`Are you sure you want to permanently delete "${email}"? This cannot be undone.`)) return;
+    try {
+      await client.delete(`/superadmin/users/${userId}`);
+      fetchUsers();
+    } catch (err) {
+      alert(err.response?.data?.message || 'Failed to delete user');
+    }
+  };
+
+  const handleEditSave = async (e) => {
+    e.preventDefault();
+    setError('');
+    try {
+      const updateData = {};
+      if (editingUser.newEmail) updateData.email = editingUser.newEmail;
+      if (editingUser.newPassword) updateData.password = editingUser.newPassword;
+      if (editingUser.newRole) updateData.role = editingUser.newRole;
+
+      await client.put(`/superadmin/users/${editingUser.id}`, updateData);
+      setShowEditModal(false);
+      setEditingUser(null);
+      fetchUsers();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to update user');
+    }
+  };
+
+  const openEditModal = (user) => {
+    setEditingUser({
+      ...user,
+      newEmail: user.email,
+      newPassword: '',
+      newRole: user.role
+    });
+    setError('');
+    setShowEditModal(true);
+  };
+
+  const togglePasswordVisibility = (userId) => {
+    setVisiblePasswords(prev => ({ ...prev, [userId]: !prev[userId] }));
+  };
+
+  const getRoleBadge = (role) => {
+    switch (role) {
+      case 'APPLICANT': return 'bg-blue-50 text-blue-700 border-blue-200';
+      case 'REVIEWER': return 'bg-yellow-50 text-yellow-700 border-yellow-200';
+      case 'ADMIN': return 'bg-purple-50 text-purple-700 border-purple-200';
+      case 'SUPER_ADMIN': return 'bg-red-50 text-red-700 border-red-200';
+      default: return 'bg-gray-50 text-gray-700 border-gray-200';
+    }
+  };
+
+  if (loading) return <div className="p-8 text-center text-gray-500">Loading accounts...</div>;
+
+  return (
+    <div className="max-w-6xl mx-auto pb-12">
+      <div className="flex items-center gap-4 mb-8">
+        <button
+          onClick={() => navigate(-1)}
+          className="flex items-center justify-center w-12 h-12 bg-accent text-white rounded-xl hover:bg-accent-hover shadow-md transition-all flex-shrink-0"
+          title="Go Back"
+        >
+          <ArrowLeft size={28} weight="bold" />
+        </button>
+        <div className="flex-1">
+          <h1 className="text-3xl font-bold text-gray-900">Manage Accounts</h1>
+          <p className="text-gray-500 mt-1">Create, edit, and manage all system accounts</p>
+        </div>
+        <button
+          onClick={() => { setError(''); setShowCreateModal(true); }}
+          className="flex items-center gap-2 px-5 py-2.5 bg-accent text-white rounded-xl font-medium hover:bg-accent-hover shadow-sm transition-colors"
+        >
+          <Plus size={18} weight="bold" />
+          Create Account
+        </button>
+      </div>
+
+      {/* Search & Filter Bar */}
+      <div className="flex flex-col sm:flex-row gap-4 mb-6">
+        <form onSubmit={handleSearch} className="flex-1 relative">
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by name or email..."
+            className="w-full px-4 py-2.5 pl-11 rounded-xl border border-gray-200 focus:border-accent/50 outline-none"
+          />
+          <MagnifyingGlass className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+        </form>
+        <div className="relative">
+          <select
+            value={roleFilter}
+            onChange={(e) => { setRoleFilter(e.target.value); setLoading(true); }}
+            className="px-4 py-2.5 pr-10 rounded-xl border border-gray-200 focus:border-accent/50 outline-none appearance-none bg-white min-w-[180px]"
+          >
+            <option value="">All Roles</option>
+            <option value="APPLICANT">Applicants</option>
+            <option value="REVIEWER">Reviewers</option>
+            <option value="ADMIN">Administrators</option>
+          </select>
+          <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
+            <CaretDown weight="bold" />
+          </div>
+        </div>
+      </div>
+
+      {/* Accounts Table */}
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-gray-100 bg-gray-50/50">
+                <th className="text-left px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Name</th>
+                <th className="text-left px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Email</th>
+                <th className="text-center px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Password</th>
+                <th className="text-center px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Role</th>
+                <th className="text-center px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
+                <th className="text-center px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Created</th>
+                <th className="text-center px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-50">
+              {users.filter(u => u.role !== 'SUPER_ADMIN').map(user => (
+                <tr key={user.id} className={`hover:bg-gray-50/50 transition-colors ${!user.isActive ? 'opacity-50' : ''}`}>
+                  <td className="px-6 py-4">
+                    <span className="font-semibold text-gray-900">
+                      {user.profile ? `${user.profile.firstName} ${user.profile.lastName}` : '—'}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 text-sm text-gray-600">{user.email}</td>
+                  <td className="px-6 py-4 text-center">
+                    <span className="text-sm text-gray-600 font-mono">
+                      {visiblePasswords[user.id] ? (user.plainPassword || 'Encrypted (Unsaved)') : '••••••••'}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 text-center">
+                    <span className={`inline-flex px-2.5 py-1 text-xs font-semibold rounded-lg border ${getRoleBadge(user.role)}`}>
+                      {user.role.replace('_', ' ')}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4">
+                    <button
+                      onClick={() => handleToggleActive(user.id)}
+                      className="flex items-center justify-center mx-auto gap-1.5 cursor-pointer group"
+                      title={user.isActive ? 'Click to deactivate' : 'Click to activate'}
+                    >
+                      {user.isActive ? (
+                        <ToggleRight size={28} weight="fill" className="text-green-500 group-hover:text-green-600 transition-colors" />
+                      ) : (
+                        <ToggleLeft size={28} weight="fill" className="text-gray-300 group-hover:text-gray-400 transition-colors" />
+                      )}
+                      <span className={`text-xs font-medium ${user.isActive ? 'text-green-600' : 'text-gray-400'}`}>
+                        {user.isActive ? 'Active' : 'Inactive'}
+                      </span>
+                    </button>
+                  </td>
+                  <td className="px-6 py-4 text-sm text-center text-gray-500">
+                    {new Date(user.createdAt).toLocaleDateString()}
+                  </td>
+                  <td className="px-6 py-4">
+                    <div className="flex items-center justify-center gap-2">
+                      <button
+                        onClick={() => togglePasswordVisibility(user.id)}
+                        className="p-2 text-gray-400 hover:text-accent hover:bg-accent/5 rounded-lg transition-colors"
+                        title={visiblePasswords[user.id] ? "Hide Password" : "Show Password"}
+                      >
+                        {visiblePasswords[user.id] ? <EyeSlash size={18} /> : <Eye size={18} />}
+                      </button>
+                      <button
+                        onClick={() => openEditModal(user)}
+                        className="p-2 text-gray-400 hover:text-accent hover:bg-accent/5 rounded-lg transition-colors"
+                        title="Edit"
+                      >
+                        <PencilSimple size={18} />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(user.id, user.email)}
+                        className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                        title="Delete"
+                      >
+                        <Trash size={18} />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+              {users.filter(u => u.role !== 'SUPER_ADMIN').length === 0 && (
+                <tr>
+                  <td colSpan="7" className="px-6 py-12 text-center text-gray-400">No accounts found</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Create Account Modal */}
+      {showCreateModal && (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowCreateModal(false)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-xl font-bold text-gray-900">Create New Account</h3>
+              <button onClick={() => setShowCreateModal(false)} className="text-gray-400 hover:text-gray-600"><X size={20} /></button>
+            </div>
+
+            {error && (
+              <div className="mb-4 p-3 bg-red-50 text-red-700 text-sm rounded-xl border border-red-100 flex items-start gap-2">
+                <WarningCircle className="w-4 h-4 shrink-0 mt-0.5" /> {error}
+              </div>
+            )}
+
+            <form onSubmit={handleCreate} className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">First Name</label>
+                  <input type="text" value={createForm.firstName} onChange={(e) => setCreateForm({ ...createForm, firstName: e.target.value })} className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" required />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Last Name</label>
+                  <input type="text" value={createForm.lastName} onChange={(e) => setCreateForm({ ...createForm, lastName: e.target.value })} className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" required />
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Role</label>
+                <div className="relative">
+                  <select value={createForm.role} onChange={(e) => setCreateForm({ ...createForm, role: e.target.value })} className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-accent/50 outline-none appearance-none pr-10 bg-white">
+                    <option value="APPLICANT">Applicant</option>
+                    <option value="REVIEWER">Reviewer</option>
+                    <option value="ADMIN">Administrator</option>
+                  </select>
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"><CaretDown weight="bold" /></div>
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                <input type="email" value={createForm.email} onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })} className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" required />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                <input type="text" value={createForm.password} onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })} className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" required />
+              </div>
+              <button type="submit" className="w-full py-3 bg-accent text-white rounded-xl font-semibold hover:bg-accent-hover shadow-sm transition-colors mt-2">
+                Create Account
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Account Modal */}
+      {showEditModal && editingUser && (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowEditModal(false)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-xl font-bold text-gray-900">Edit Account</h3>
+              <button onClick={() => setShowEditModal(false)} className="text-gray-400 hover:text-gray-600"><X size={20} /></button>
+            </div>
+
+            {error && (
+              <div className="mb-4 p-3 bg-red-50 text-red-700 text-sm rounded-xl border border-red-100 flex items-start gap-2">
+                <WarningCircle className="w-4 h-4 shrink-0 mt-0.5" /> {error}
+              </div>
+            )}
+
+            <form onSubmit={handleEditSave} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                <input type="email" value={editingUser.newEmail} onChange={(e) => setEditingUser({ ...editingUser, newEmail: e.target.value })} className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Role</label>
+                <div className="relative">
+                  <select value={editingUser.newRole} onChange={(e) => setEditingUser({ ...editingUser, newRole: e.target.value })} className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-accent/50 outline-none appearance-none pr-10 bg-white">
+                    <option value="APPLICANT">Applicant</option>
+                    <option value="REVIEWER">Reviewer</option>
+                    <option value="ADMIN">Administrator</option>
+                  </select>
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"><CaretDown weight="bold" /></div>
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">New Password <span className="text-gray-400 font-normal">(leave blank to keep current)</span></label>
+                <input type="text" value={editingUser.newPassword} onChange={(e) => setEditingUser({ ...editingUser, newPassword: e.target.value })} placeholder="Enter new password..." className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" />
+              </div>
+              <button type="submit" className="w-full py-3 bg-accent text-white rounded-xl font-semibold hover:bg-accent-hover shadow-sm transition-colors mt-2">
+                Save Changes
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default ManageAccounts;
