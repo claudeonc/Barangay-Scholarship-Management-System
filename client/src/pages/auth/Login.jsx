@@ -91,19 +91,19 @@ const Login = () => {
                 )}
               </button>
             </div>
-          </div>
 
-          <div className="flex items-center">
-            <input
-              id="remember-me"
-              type="checkbox"
-              checked={rememberMe}
-              onChange={(e) => setRememberMe(e.target.checked)}
-              className="h-4 w-4 text-accent focus:ring-accent/20 border-gray-300 rounded transition-all cursor-pointer"
-            />
-            <label htmlFor="remember-me" className="ml-2 block text-sm text-gray-700 cursor-pointer">
-              Remember my email
-            </label>
+            <div className="flex items-center mt-3 ml-2">
+              <input
+                id="remember-me"
+                type="checkbox"
+                checked={rememberMe}
+                onChange={(e) => setRememberMe(e.target.checked)}
+                className="h-4 w-4 text-accent focus:ring-accent/20 border-gray-300 rounded transition-all cursor-pointer"
+              />
+              <label htmlFor="remember-me" className="ml-2 block text-sm text-gray-700 cursor-pointer">
+                Remember me
+              </label>
+            </div>
           </div>
 
           <button
