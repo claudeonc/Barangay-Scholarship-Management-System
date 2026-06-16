@@ -19,8 +19,18 @@ const registerUser = async (req, res) => {
     const userExists = await prisma.user.findUnique({ where: { email } });
     if (userExists) {
       if (!userExists.isEmailVerified) {
-        return res.status(400).json({ 
-          message: 'An account with this email already exists but is not verified. Please check your inbox for the verification link.' 
+        // Generate new token and resend email automatically
+        const verificationToken = crypto.randomBytes(32).toString('hex');
+        await prisma.user.update({
+          where: { email },
+          data: { verificationToken }
+        });
+        
+        const origin = req.headers.origin || process.env.FRONTEND_URL;
+        await sendVerificationEmail(email, verificationToken, origin);
+
+        return res.status(201).json({ 
+          message: 'Verification email resent automatically. Please check your inbox.' 
         });
       }
       return res.status(400).json({ message: 'An account with this email already exists' });

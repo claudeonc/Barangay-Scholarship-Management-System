@@ -102,6 +102,7 @@ const createUser = async (req, res) => {
         password: hashedPassword,
         plainPassword: password,
         role,
+        isEmailVerified: true,
         profile: {
           create: { firstName, lastName }
         }

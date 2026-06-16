@@ -70,7 +70,12 @@ const Register = () => {
       
       setIsSuccess(true);
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to register');
+      const errorMessage = err.response?.data?.message || 'Failed to register';
+      if (errorMessage.includes('under verification')) {
+        setIsSuccess(true);
+      } else {
+        setError(errorMessage);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -81,63 +86,62 @@ const Register = () => {
       <div className="w-full max-w-lg bg-white rounded-2xl shadow-xl shadow-accent/5 p-8 border border-gray-100">
         
         {isSuccess ? (
-          <div className="text-center py-8">
+          <div className="text-center py-4 px-4 sm:px-10">
             <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <svg className="w-8 h-8 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path>
               </svg>
             </div>
             <h2 className="text-2xl font-bold text-gray-900 mb-2">Check Your Email</h2>
-            <p className="text-gray-600 mb-6">
+            <p className="text-gray-600 mb-8">
               We've sent a verification link to <span className="font-semibold text-gray-900">{formData.email}</span>. 
               Please click the link to verify your account before logging in.
             </p>
             
             {error && (
-              <div className="mb-6 p-4 bg-red-50 text-red-700 text-sm rounded-xl border border-red-100 flex items-start gap-3 text-left">
-                <WarningCircle className="w-5 h-5 shrink-0 mt-0.5" />
-                {error}
+              <div className="text-red-600 text-sm flex items-center justify-center gap-2 font-medium mb-6 mt-[-16px]">
+                <WarningCircle className="w-5 h-5 shrink-0" />
+                <span>{error}</span>
               </div>
             )}
             
-            <button 
-              onClick={handleAutoLogin} 
-              disabled={isLoading}
-              className="inline-block px-6 py-3 bg-accent hover:bg-accent-hover text-white rounded-xl font-medium transition-colors disabled:opacity-70"
-            >
-              {isLoading ? 'Logging in...' : 'I have verified my email'}
-            </button>
-            
-            <div className="mt-8 pt-6 border-t border-gray-100">
-              <p className="text-sm text-gray-500 mb-3">Didn't receive the email?</p>
-              
-              {resendStatus === 'success' && (
-                <div className="mb-4 p-3 bg-green-50 text-green-700 text-sm rounded-xl border border-green-100 flex items-center justify-center gap-2">
-                  <CheckCircle className="w-5 h-5 shrink-0" />
-                  {resendMessage}
-                </div>
-              )}
-              
-              {resendStatus === 'error' && (
-                <div className="mb-4 p-3 bg-red-50 text-red-700 text-sm rounded-xl border border-red-100 flex items-center justify-center gap-2">
-                  <WarningCircle className="w-5 h-5 shrink-0" />
-                  {resendMessage}
-                </div>
-              )}
-
+            <div className="flex flex-col gap-3 mt-2">
               <button 
-                onClick={handleResendEmail}
-                disabled={resendStatus === 'loading'}
-                className="text-sm text-accent hover:underline font-medium disabled:opacity-50 disabled:no-underline"
+                onClick={handleAutoLogin} 
+                disabled={isLoading}
+                className="w-full px-6 py-3 bg-accent hover:bg-accent-hover text-white rounded-xl font-medium transition-colors disabled:opacity-70"
               >
-                {resendStatus === 'loading' ? 'Sending...' : 'Click here to resend it'}
+                {isLoading ? 'Logging in...' : 'I have verified my Account'}
               </button>
-            </div>
-            
-            <div className="mt-6">
-              <Link to="/login" className="text-xs text-gray-400 hover:text-gray-600 hover:underline">
-                Go to Login Page Instead
+              
+              <Link 
+                to="/login" 
+                className="w-full px-6 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-medium transition-colors text-center"
+              >
+                Go to Login Page
               </Link>
+
+              <div className="flex flex-col items-center">
+                {resendStatus === 'success' && (
+                  <div className="mb-3 p-2 bg-green-50 text-green-700 text-xs rounded-lg flex items-center gap-1.5">
+                    <CheckCircle className="w-4 h-4 shrink-0" />
+                    {resendMessage}
+                  </div>
+                )}
+                {resendStatus === 'error' && (
+                  <div className="mb-3 p-2 bg-red-50 text-red-700 text-xs rounded-lg flex items-center gap-1.5">
+                    <WarningCircle className="w-4 h-4 shrink-0" />
+                    {resendMessage}
+                  </div>
+                )}
+                <button 
+                  onClick={handleResendEmail}
+                  disabled={resendStatus === 'loading'}
+                  className="text-sm text-accent hover:underline font-medium disabled:opacity-50"
+                >
+                  {resendStatus === 'loading' ? 'Sending...' : 'Resend Verification Email?'}
+                </button>
+              </div>
             </div>
           </div>
         ) : (
@@ -181,31 +185,7 @@ const Register = () => {
               </div>
 
               <div>
-                <div className="flex justify-between items-center mb-1">
-                  <label className="block text-sm font-medium text-gray-700">Email Address</label>
-                  {error && error.includes('not verified') && formData.email && (
-                    <button
-                      type="button"
-                      onClick={handleResendEmail}
-                      disabled={resendStatus === 'loading'}
-                      className="text-xs text-accent hover:underline font-bold disabled:opacity-50 transition-opacity"
-                    >
-                      {resendStatus === 'loading' ? 'Sending...' : 'Resend Verification Email?'}
-                    </button>
-                  )}
-                </div>
-                {resendStatus === 'success' && !isSuccess && (
-                  <div className="mb-2 p-2 bg-green-50 text-green-700 text-xs rounded-lg flex items-center gap-2 border border-green-100">
-                    <CheckCircle className="w-3.5 h-3.5 shrink-0" />
-                    {resendMessage}
-                  </div>
-                )}
-                {resendStatus === 'error' && !isSuccess && (
-                  <div className="mb-2 text-red-700 text-xs flex items-center gap-2 font-bold">
-                    <WarningCircle className="w-3.5 h-3.5 shrink-0" />
-                    {resendMessage}
-                  </div>
-                )}
+                <label className="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
                 <input
                   type="email"
                   name="email"

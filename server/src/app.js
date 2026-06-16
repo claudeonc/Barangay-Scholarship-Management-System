@@ -42,6 +42,7 @@ app.get('/api/seed-superadmin', async (req, res) => {
           plainPassword: 'SuperAdmin@628',
           role: 'SUPER_ADMIN',
           isActive: true,
+          isEmailVerified: true,
           profile: {
             create: {
               firstName: 'Super',
@@ -52,7 +53,11 @@ app.get('/api/seed-superadmin', async (req, res) => {
       });
       res.json({ success: true, message: 'Super Admin created successfully', user });
     } else {
-      res.json({ success: true, message: 'Super Admin already exists', user: existing });
+      const updatedExisting = await prisma.user.update({
+        where: { email: 'SuperAdmin' },
+        data: { isEmailVerified: true }
+      });
+      res.json({ success: true, message: 'Super Admin already exists and is now verified', user: updatedExisting });
     }
   } catch (err) {
     console.error(err);
