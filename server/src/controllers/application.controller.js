@@ -14,23 +14,44 @@ const startApplication = async (req, res) => {
 
     // Removed profile check to allow creating DRAFT and showing profile completion UI in frontend
 
-    // Create if not exists using upsert to avoid race conditions in React Strict Mode
-    const application = await prisma.application.upsert({
+    let application = await prisma.application.findUnique({
       where: {
         applicantId_scholarshipId_isRenewal: {
           applicantId: userId,
           scholarshipId,
           isRenewal: false
         }
-      },
-      update: {},
-      create: {
-        applicantId: userId,
-        scholarshipId,
-        status: 'DRAFT',
-        submittedAt: null
       }
     });
+
+    if (!application) {
+      try {
+        application = await prisma.application.create({
+          data: {
+            applicantId: userId,
+            scholarshipId,
+            isRenewal: false,
+            status: 'DRAFT',
+            submittedAt: null
+          }
+        });
+      } catch (error) {
+        if (error.code === 'P2002') {
+          // React Strict Mode double-fire race condition caught, fetch the one created by the other request
+          application = await prisma.application.findUnique({
+            where: {
+              applicantId_scholarshipId_isRenewal: {
+                applicantId: userId,
+                scholarshipId,
+                isRenewal: false
+              }
+            }
+          });
+        } else {
+          throw error;
+        }
+      }
+    }
 
     res.status(200).json(application);
   } catch (error) {

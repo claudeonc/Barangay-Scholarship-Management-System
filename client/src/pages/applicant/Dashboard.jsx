@@ -1,10 +1,34 @@
+import { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { Link } from 'react-router-dom';
+import client from '../../api/client';
 import AnnouncementBanner from '../../components/shared/AnnouncementBanner';
-import { FileTextIcon as FileText, CheckCircleIcon as CheckCircle, ClockIcon as Clock } from '@phosphor-icons/react';
+import { FileTextIcon as FileText, CheckCircleIcon as CheckCircle, ClockIcon as Clock, ArrowRightIcon as ArrowRight } from '@phosphor-icons/react';
 
 const Dashboard = () => {
   const { user } = useAuth();
+  const [applications, setApplications] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchApplications = async () => {
+      try {
+        const res = await client.get('/applications/my-applications');
+        setApplications(res.data);
+      } catch (err) {
+        console.error('Failed to fetch applications', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchApplications();
+  }, []);
+
+  const activeCount = applications.filter(a => ['SUBMITTED', 'UNDER_REVIEW', 'NEEDS_REVISION'].includes(a.status)).length;
+  const approvedCount = applications.filter(a => a.status === 'APPROVED').length;
+  const underReviewCount = applications.filter(a => a.status === 'UNDER_REVIEW').length;
+  
+  const recentApps = applications.slice(0, 3);
 
   return (
     <div className="space-y-6">
@@ -36,7 +60,7 @@ const Dashboard = () => {
           </div>
           <div>
             <p className="text-sm font-medium text-gray-500">Active Applications</p>
-            <p className="text-2xl font-bold text-gray-900">0</p>
+            <p className="text-2xl font-bold text-gray-900">{loading ? '-' : activeCount}</p>
           </div>
         </div>
         <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex items-center gap-4">
@@ -45,7 +69,7 @@ const Dashboard = () => {
           </div>
           <div>
             <p className="text-sm font-medium text-gray-500">Approved</p>
-            <p className="text-2xl font-bold text-gray-900">0</p>
+            <p className="text-2xl font-bold text-gray-900">{loading ? '-' : approvedCount}</p>
           </div>
         </div>
         <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex items-center gap-4">
@@ -54,18 +78,46 @@ const Dashboard = () => {
           </div>
           <div>
             <p className="text-sm font-medium text-gray-500">Under Review</p>
-            <p className="text-2xl font-bold text-gray-900">0</p>
+            <p className="text-2xl font-bold text-gray-900">{loading ? '-' : underReviewCount}</p>
           </div>
         </div>
       </div>
       
       <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden mt-8">
-        <div className="p-6 border-b border-gray-100">
+        <div className="p-6 border-b border-gray-100 flex justify-between items-center">
           <h3 className="text-lg font-bold text-gray-900">Recent Applications</h3>
+          <Link to="/applicant/applications" className="text-sm font-semibold text-accent hover:text-accent-hover flex items-center gap-1">
+            View All <ArrowRight weight="bold" />
+          </Link>
         </div>
-        <div className="p-8 text-center text-gray-500">
-          You haven't applied to any scholarships yet.
-        </div>
+        {loading ? (
+          <div className="p-8 text-center text-gray-500">Loading your applications...</div>
+        ) : recentApps.length === 0 ? (
+          <div className="p-8 text-center text-gray-500">
+            You haven't applied to any scholarships yet.
+          </div>
+        ) : (
+          <div className="divide-y divide-gray-100">
+            {recentApps.map(app => (
+              <div key={app.id} className="p-6 flex items-center justify-between hover:bg-gray-50 transition-colors">
+                <div>
+                  <h4 className="font-bold text-gray-900">{app.scholarship?.name}</h4>
+                  <p className="text-sm text-gray-500 mt-1">Submitted: {app.submittedAt ? new Date(app.submittedAt).toLocaleDateString() : 'Draft'}</p>
+                </div>
+                <div>
+                  <span className={`px-3 py-1 rounded-full text-xs font-bold ${
+                    app.status === 'APPROVED' ? 'bg-green-100 text-green-700' :
+                    app.status === 'REJECTED' ? 'bg-red-100 text-red-700' :
+                    app.status === 'DRAFT' ? 'bg-gray-100 text-gray-700' :
+                    'bg-yellow-100 text-yellow-700'
+                  }`}>
+                    {app.status.replace('_', ' ')}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

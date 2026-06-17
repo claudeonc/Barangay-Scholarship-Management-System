@@ -28,6 +28,9 @@ const ApplicationReview = () => {
   const [remarks, setRemarks] = useState('');
   const [statusOverride, setStatusOverride] = useState('');
   const [showEvaluationDetails, setShowEvaluationDetails] = useState(false);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [nextApplicationId, setNextApplicationId] = useState(null);
 
   // ResizeObserver for Final Decision container
   const containerRef = useRef(null);
@@ -62,6 +65,14 @@ const ApplicationReview = () => {
             setScore(review.totalScore || '');
             setRemarks(review.comments || '');
           }
+        }
+        
+        try {
+          const queueRes = await client.get('/reviews/queue');
+          const nextApp = queueRes.data.find(app => app.scholarshipId === res.data.scholarshipId && app.id !== res.data.id && (app.status === 'SUBMITTED' || app.status === 'UNDER_REVIEW'));
+          if (nextApp) setNextApplicationId(nextApp.id);
+        } catch (qErr) {
+          console.error('Could not fetch queue', qErr);
         }
       } catch (err) {
         console.error(err);
@@ -101,15 +112,21 @@ const ApplicationReview = () => {
     }
   };
 
-  const handleStatusUpdate = async () => {
+  const handleStatusUpdate = () => {
     if (!statusOverride) return;
+    setShowConfirmModal(true);
+  };
+
+  const confirmStatusUpdate = async () => {
+    setShowConfirmModal(false);
     try {
       await client.put(`/reviews/${applicationId}/status`, {
         status: statusOverride,
         remarks: 'Status updated by reviewer'
       });
-      alert(`Status updated to ${statusOverride}`);
-      navigate('/reviewer/dashboard');
+      
+      setApplication(prev => ({ ...prev, status: statusOverride }));
+      setShowSuccessModal(true);
     } catch (err) {
       alert(err.response?.data?.message || 'Failed to update status');
     }
@@ -122,7 +139,8 @@ const ApplicationReview = () => {
   const otherReviews = application.reviews?.filter(r => r.reviewerId !== Number(user?.id)) || [];
 
   return (
-    <div className="max-w-6xl mx-auto pb-12 space-y-6">
+    <>
+      <div className="max-w-6xl mx-auto pb-12 space-y-6">
       <div className="flex justify-between items-end">
         <div className="flex items-center gap-4">
           <button 
@@ -445,6 +463,67 @@ const ApplicationReview = () => {
         </div>
       </div>
     </div>
+          {showConfirmModal && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl p-8 max-w-sm w-full shadow-2xl text-center">
+            <h3 className="text-2xl font-bold text-gray-900 mb-2">Confirm Decision</h3>
+            <p className="text-gray-600 mb-8 leading-relaxed">
+              Are you sure you want to mark this application as <span className="font-bold text-gray-900">{statusOverride}</span>?<br/><br/>This action will finalize the decision.
+            </p>
+            <div className="flex flex-col gap-3">
+              <button
+                onClick={confirmStatusUpdate}
+                className="w-full py-3 bg-gray-900 text-white font-bold rounded-xl hover:bg-black transition-colors"
+              >
+                Yes, Finalize Decision
+              </button>
+              <button
+                onClick={() => setShowConfirmModal(false)}
+                className="w-full py-3 bg-gray-100 text-gray-700 font-bold rounded-xl hover:bg-gray-200 transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      
+      {showSuccessModal && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl p-8 max-w-sm w-full shadow-2xl text-center">
+            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <CheckCircle className="w-10 h-10 text-green-600" weight="fill" />
+            </div>
+            <h3 className="text-2xl font-bold text-gray-900 mb-2">Decision Complete!</h3>
+            <p className="text-gray-600 mb-6">
+              The application has been successfully marked as <span className="font-bold text-gray-900">{statusOverride}</span>.
+            </p>
+            <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-3">Choose where to proceed</p>
+            <div className="flex flex-col gap-3">
+              {nextApplicationId && (
+                <button
+                  onClick={() => {
+                    setShowSuccessModal(false);
+                    // Force full refresh to clear states for the new application
+                    window.location.href = `/reviewer/applications/${nextApplicationId}`;
+                  }}
+                  className="w-full py-3 bg-accent text-white font-bold rounded-xl hover:bg-accent-hover transition-colors"
+                >
+                  Review Next Applicant
+                </button>
+              )}
+              <button
+                onClick={() => navigate(`/reviewer/applications/scholarship/${application.scholarship.id}`)}
+                className="w-full py-3 bg-gray-100 text-gray-700 font-bold rounded-xl hover:bg-gray-200 transition-colors truncate px-4"
+                title={`Return to ${application.scholarship.name}`}
+              >
+                Return to {application.scholarship.name}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 };
 
