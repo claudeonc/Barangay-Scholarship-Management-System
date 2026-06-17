@@ -58,8 +58,8 @@ const ApplicationForm = () => {
     const file = e.target.files[0];
     if (!file) return;
 
-    if (file.size > 10 * 1024 * 1024) {
-      alert('File size exceeds the 10MB limit.');
+    if (file.size > 5 * 1024 * 1024) {
+      alert('File size exceeds the 5MB limit.');
       return;
     }
     if (file.type !== 'application/pdf') {
@@ -188,7 +188,7 @@ const ApplicationForm = () => {
         {step === 2 && (
           <div>
             <h2 className="text-xl font-bold mb-4 text-gray-900">Step 2: Upload Documents</h2>
-            <p className="text-gray-600 mb-6">Please upload the required documents for this scholarship. Allowed format: PDF (Max 10MB).</p>
+            <p className="text-gray-600 mb-6">Please upload the required documents for this scholarship. Allowed format: PDF (Max 5MB).</p>
             
             <div className="space-y-6">
               {requiredDocs.map((docType) => {

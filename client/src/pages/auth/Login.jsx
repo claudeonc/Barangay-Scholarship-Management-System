@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { WarningCircleIcon as WarningCircle, EyeSlashIcon as EyeSlash, EyeIcon as Eye } from '@phosphor-icons/react';
+import { WarningCircleIcon as WarningCircle, EyeSlashIcon as EyeSlash, EyeIcon as Eye, CircleNotchIcon as CircleNotch } from '@phosphor-icons/react';
 
 const Login = () => {
   const [email, setEmail] = useState(localStorage.getItem('rememberedEmail') || '');
@@ -25,7 +25,10 @@ const Login = () => {
         localStorage.removeItem('rememberedEmail');
       }
 
-      const user = await login(email, password);
+      const [user] = await Promise.all([
+        login(email, password),
+        new Promise(resolve => setTimeout(resolve, 1000))
+      ]);
       // Route based on role
       if (user.role === 'SUPER_ADMIN') navigate('/superadmin/dashboard');
       else if (user.role === 'APPLICANT') navigate('/applicant/dashboard');
@@ -39,7 +42,14 @@ const Login = () => {
   };
 
   return (
-    <div className="flex min-w-[400px] min-h-[calc(100vh-10rem)] items-center justify-center p-4">
+    <>
+      {isLoading && (
+        <div className="fixed inset-0 bg-white/80 backdrop-blur-sm z-50 flex flex-col items-center justify-center">
+          <CircleNotch className="w-12 h-12 text-accent animate-spin mb-4" />
+          <p className="text-gray-700 font-medium text-lg">Signing in...</p>
+        </div>
+      )}
+      <div className="flex min-w-[400px] min-h-[calc(100vh-10rem)] items-center justify-center p-4">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl shadow-accent/5 p-8 border border-gray-100">
         <div className="text-center mb-8">
           <h2 className="text-2xl font-bold text-gray-900">Login</h2>
@@ -109,12 +119,13 @@ const Login = () => {
           <button
             type="submit"
             disabled={isLoading}
-            className={`w-full py-3 rounded-xl text-white font-medium shadow-md transition-all ${
+            className={`w-full py-3 rounded-xl text-white font-medium shadow-md transition-all flex items-center justify-center gap-2 ${
               isLoading 
                 ? 'bg-accent/50 cursor-not-allowed shadow-none' 
                 : 'bg-accent hover:bg-accent-hover hover:shadow-accent/20 active:scale-[0.98]'
             }`}
           >
+            {isLoading && <CircleNotch className="w-5 h-5 animate-spin" />}
             {isLoading ? 'Signing in...' : 'Sign In'}
           </button>
         </form>
@@ -127,6 +138,7 @@ const Login = () => {
         </p>
       </div>
     </div>
+    </>
   );
 };
 

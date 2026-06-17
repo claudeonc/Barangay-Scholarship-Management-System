@@ -1,10 +1,19 @@
+import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { SquaresFourIcon as SquaresFour, UserIcon as User, FileTextIcon as FileText, UploadSimpleIcon as UploadSimple, GraduationCapIcon as GraduationCap, MoneyIcon as Money, WarningIcon as Warning, MegaphoneIcon as Megaphone, ExportIcon as Export, SignOutIcon as SignOut } from '@phosphor-icons/react';
+import { SquaresFourIcon as SquaresFour, UserIcon as User, FileTextIcon as FileText, UploadSimpleIcon as UploadSimple, GraduationCapIcon as GraduationCap, MoneyIcon as Money, WarningIcon as Warning, MegaphoneIcon as Megaphone, ExportIcon as Export, SignOutIcon as SignOut, CircleNotchIcon as CircleNotch } from '@phosphor-icons/react';
 
 const Sidebar = ({ isOpen, toggleSidebar, navbarVisibleHeight = 64 }) => {
   const { user, logout } = useAuth();
   const location = useLocation();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  const handleLogout = async () => {
+    setIsLoggingOut(true);
+    // Add a 1 second delay for better UX
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    logout();
+  };
 
   const getLinks = () => {
     switch (user?.role) {
@@ -43,6 +52,12 @@ const Sidebar = ({ isOpen, toggleSidebar, navbarVisibleHeight = 64 }) => {
 
   return (
     <>
+      {isLoggingOut && (
+        <div className="fixed inset-0 bg-white/80 backdrop-blur-sm z-50 flex flex-col items-center justify-center">
+          <CircleNotch className="w-12 h-12 text-accent animate-spin mb-4" />
+          <p className="text-gray-700 font-medium text-lg">Signing out...</p>
+        </div>
+      )}
       {/* Overlay */}
       {isOpen && (
         <div 
@@ -87,11 +102,16 @@ const Sidebar = ({ isOpen, toggleSidebar, navbarVisibleHeight = 64 }) => {
 
           <div className="pt-6 border-t border-gray-300 mt-auto">
             <button
-              onClick={logout}
-              className="flex items-center gap-3 w-full px-4 py-3 rounded-xl text-red-600 hover:bg-red-50 transition-colors font-medium"
+              onClick={handleLogout}
+              disabled={isLoggingOut}
+              className="flex items-center gap-3 w-full px-4 py-3 rounded-xl text-red-600 hover:bg-red-50 transition-colors font-medium disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <SignOut className="w-5 h-5" />
-              Logout
+              {isLoggingOut ? (
+                <CircleNotch className="w-5 h-5 animate-spin" />
+              ) : (
+                <SignOut className="w-5 h-5" />
+              )}
+              {isLoggingOut ? 'Logging out...' : 'Logout'}
             </button>
           </div>
         </div>
