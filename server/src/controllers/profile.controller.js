@@ -24,14 +24,34 @@ const getProfile = async (req, res) => {
 // @access  Private
 const upsertProfile = async (req, res) => {
   try {
-    const profileData = { ...req.body, userId: req.user.id };
+    const { id, createdAt, updatedAt, userId, user, ...rest } = req.body;
+    const profileData = { ...rest, userId: req.user.id };
     
     // Ensure numeric fields are correctly parsed if they come as strings
-    if (profileData.monthlyIncome) profileData.monthlyIncome = parseFloat(profileData.monthlyIncome);
-    if (profileData.numberOfSiblings) profileData.numberOfSiblings = parseInt(profileData.numberOfSiblings, 10);
-    if (profileData.gwa) profileData.gwa = parseFloat(profileData.gwa);
+    if (profileData.monthlyIncome) {
+      profileData.monthlyIncome = parseFloat(profileData.monthlyIncome);
+    } else if (profileData.monthlyIncome === '') {
+      profileData.monthlyIncome = null;
+    }
+
+    if (profileData.numberOfSiblings) {
+      profileData.numberOfSiblings = parseInt(profileData.numberOfSiblings, 10);
+    } else if (profileData.numberOfSiblings === '') {
+      profileData.numberOfSiblings = 0;
+    }
+
+    if (profileData.gwa) {
+      profileData.gwa = parseFloat(profileData.gwa);
+    } else if (profileData.gwa === '') {
+      profileData.gwa = null;
+    }
+
     // Parse dates
-    if (profileData.birthDate) profileData.birthDate = new Date(profileData.birthDate);
+    if (profileData.birthDate) {
+      profileData.birthDate = new Date(profileData.birthDate);
+    } else if (profileData.birthDate === '') {
+      profileData.birthDate = null;
+    }
 
     const profile = await prisma.applicantProfile.upsert({
       where: { userId: req.user.id },

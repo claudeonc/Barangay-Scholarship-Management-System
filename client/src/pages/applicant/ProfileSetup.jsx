@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import client from '../../api/client';
 import { ArrowLeftIcon as ArrowLeft, CaretDownIcon as CaretDown } from '@phosphor-icons/react';
 import { PROGRAM_LIST } from '../../constants/programs';
+import { INCOME_RANGES } from '../../constants/income';
 
 const maxBirthDate = new Date();
 maxBirthDate.setFullYear(maxBirthDate.getFullYear() - 10);
@@ -89,6 +90,12 @@ const ProfileSetup = () => {
           // Format date to YYYY-MM-DD for input
           if (res.data.birthDate) {
             res.data.birthDate = res.data.birthDate.split('T')[0];
+          }
+          if (res.data.gwa) {
+            res.data.gwa = parseFloat(res.data.gwa).toFixed(2);
+          }
+          if (res.data.monthlyIncome) {
+            res.data.monthlyIncome = res.data.monthlyIncome.toString();
           }
           setFormData(res.data);
           setInitialData(res.data);
@@ -238,12 +245,9 @@ const ProfileSetup = () => {
               <div className="relative">
                 <select name="monthlyIncome" value={formData.monthlyIncome} onChange={handleChange} required className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-accent/50 outline-none appearance-none pr-10">
                   <option value="" disabled>Select income range</option>
-                  <option value="5000">Below 10,000</option>
-                  <option value="15000">10,000 - 15,000</option>
-                  <option value="20000">15,001 - 20,000</option>
-                  <option value="30000">20,001 - 30,000</option>
-                  <option value="50000">30,001 - 50,000</option>
-                  <option value="100000">Above 50,000</option>
+                  {INCOME_RANGES.map((range) => (
+                    <option key={range.value} value={range.value}>{range.label}</option>
+                  ))}
                 </select>
                 <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
                   <CaretDown weight="bold" />

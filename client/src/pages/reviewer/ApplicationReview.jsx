@@ -1,13 +1,16 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import client from '../../api/client';
 import { 
   FileTextIcon as FileText, 
   CheckCircleIcon as CheckCircle, 
   ArrowLeftIcon as ArrowLeft,
-  CaretDownIcon as CaretDown 
+  CaretDownIcon as CaretDown,
+  UserCircleIcon as UserCircle,
+  StarIcon as Star
 } from '@phosphor-icons/react';
 import { useAuth } from '../../context/AuthContext';
+import { getIncomeRangeLabel } from '../../constants/income';
 
 const ApplicationReview = () => {
   const { applicationId } = useParams();
@@ -25,6 +28,26 @@ const ApplicationReview = () => {
   const [remarks, setRemarks] = useState('');
   const [statusOverride, setStatusOverride] = useState('');
   const [showEvaluationDetails, setShowEvaluationDetails] = useState(false);
+
+  // ResizeObserver for Final Decision container
+  const containerRef = useRef(null);
+  const [isShortContainer, setIsShortContainer] = useState(false);
+
+  useEffect(() => {
+    if (!containerRef.current) return;
+    const observer = new ResizeObserver(entries => {
+      for (let entry of entries) {
+        // If content height is less than 180px, it's too short for the 3 stacked buttons
+        if (entry.contentRect.height < 180) {
+          setIsShortContainer(true);
+        } else {
+          setIsShortContainer(false);
+        }
+      }
+    });
+    observer.observe(containerRef.current);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     const fetchApplication = async () => {
@@ -127,8 +150,9 @@ const ApplicationReview = () => {
 
           {/* Applicant Profile */}
           <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-            <div className="px-6 py-4 border-b border-gray-200 bg-gray-100">
+            <div className="px-6 py-4 border-b border-gray-200 bg-gray-100 flex justify-between items-center">
               <h3 className="font-bold text-gray-900">Applicant Profile</h3>
+              <span className="text-xs text-gray-400 font-mono">DB check: gwa={profile?.gwa}, income={profile?.monthlyIncome}</span>
             </div>
             <div className="p-6">
               <div className="grid grid-cols-2 gap-y-4 gap-x-8">
@@ -146,11 +170,15 @@ const ApplicationReview = () => {
                 </div>
                 <div>
                   <p className="text-sm text-gray-500">GWA</p>
-                  <p className="font-medium text-accent">{profile?.gwa}</p>
+                  <p className="font-medium text-accent">
+                    {profile?.gwa ? Number(profile.gwa).toFixed(2) : 'Not Specified'}
+                  </p>
                 </div>
                 <div>
                   <p className="text-sm text-gray-500">Monthly Income</p>
-                  <p className="font-medium text-green-600">₱{profile?.monthlyIncome?.toLocaleString()}</p>
+                  <p className="font-medium text-green-600">
+                    {getIncomeRangeLabel(profile?.monthlyIncome)}
+                  </p>
                 </div>
                 <div>
                   <p className="text-sm text-gray-500">Siblings</p>
@@ -194,18 +222,18 @@ const ApplicationReview = () => {
         </div>
 
         {/* Right Column: Evaluation Form */}
-        <div className="flex flex-col justify-between space-y-6">
-          <div className="bg-white rounded-2xl shadow-lg border border-accent/10 overflow-hidden sticky top-24">
-            <div className="px-6 py-4 bg-accent text-white">
+        <div className="flex flex-col h-full space-y-6">
+          <div className="bg-white rounded-2xl shadow-lg border border-accent/10 flex-1 flex flex-col sticky top-24 z-10 overflow-hidden">
+            <div className="px-6 py-4 bg-accent text-white flex-shrink-0">
               <h3 className="font-bold">Evaluation & Scoring</h3>
             </div>
             {myReview ? (
-              <div className="p-6 space-y-5">
+              <div className="p-6 space-y-5 flex-1 flex flex-col justify-center min-h-0">
                 {!showEvaluationDetails && (
-                  <div className="bg-green-50 border border-green-200 rounded-xl p-4 flex items-start gap-3">
-                    <CheckCircle className="w-6 h-6 text-green-600 flex-shrink-0 mt-0.5" weight="fill" />
+                  <div className="bg-green-50 border border-green-200 rounded-xl p-5 flex flex-col items-center justify-center text-center gap-3 h-[160px]">
+                    <CheckCircle className="w-10 h-10 text-green-600 flex-shrink-0" weight="fill" />
                     <div>
-                      <h4 className="text-green-800 font-bold">Evaluation Completed</h4>
+                      <h4 className="text-green-800 font-bold text-lg">Evaluation Completed</h4>
                       <p className="text-sm text-green-700 mt-1">
                         You have already evaluated this application.
                       </p>
@@ -214,20 +242,20 @@ const ApplicationReview = () => {
                 )}
                 {showEvaluationDetails ? (
                   <>
-                    <div className="space-y-4 border border-gray-100 rounded-xl p-4 bg-gray-50">
+                    <div className="border border-gray-100 rounded-xl p-4 bg-gray-50 h-[160px] overflow-y-auto space-y-3 pr-2">
                       <div>
-                        <p className="text-sm text-gray-500 mb-1">Score</p>
+                        <p className="text-sm text-gray-500 mb-0.5">Score</p>
                         <p className="font-bold text-gray-900">{myReview.totalScore}</p>
                       </div>
                       <div>
-                        <p className="text-sm text-gray-500 mb-1">Remarks</p>
-                        <p className="text-gray-900 whitespace-pre-wrap">{myReview.comments || 'No remarks provided.'}</p>
+                        <p className="text-sm text-gray-500 mb-0.5">Remarks</p>
+                        <p className="text-gray-900 whitespace-pre-wrap break-words text-sm">{myReview.comments || 'No remarks provided.'}</p>
                       </div>
                     </div>
                     <button
                       type="button"
                       onClick={() => setShowEvaluationDetails(false)}
-                      className="w-full py-2 bg-gray-200 text-gray-800 font-bold rounded-xl hover:bg-gray-300 transition-colors"
+                      className="w-full py-2.5 bg-gray-200 text-gray-800 font-bold rounded-xl hover:bg-gray-300 transition-colors"
                     >
                       Hide Details
                     </button>
@@ -236,15 +264,15 @@ const ApplicationReview = () => {
                   <button
                     type="button"
                     onClick={() => setShowEvaluationDetails(true)}
-                    className="w-full py-3 bg-accent text-white font-bold rounded-xl hover:bg-accent-hover transition-colors"
+                    className="w-full py-2.5 bg-accent text-white font-bold rounded-xl hover:bg-accent-hover transition-colors"
                   >
                     View Evaluation
                   </button>
                 )}
               </div>
             ) : (
-              <form onSubmit={handleReviewSubmit} className="p-6 space-y-5">
-                <div>
+              <form onSubmit={handleReviewSubmit} className="p-6 space-y-5 flex-1 flex flex-col">
+                <div className="flex-shrink-0">
                   <label className="block text-sm font-medium text-gray-700 mb-1">Score (0-100)</label>
                   <input
                     type="number"
@@ -256,13 +284,13 @@ const ApplicationReview = () => {
                   />
                 </div>
 
-                <div>
+                <div className="flex-1 flex flex-col min-h-[120px]">
                   <label className="block text-sm font-medium text-gray-700 mb-1">Remarks</label>
                   <textarea
                     rows="4"
                     value={remarks}
                     onChange={(e) => setRemarks(e.target.value)}
-                    className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-accent/50 focus:border-accent/50 resize-none"
+                    className="flex-1 w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-accent/50 focus:border-accent/50 resize-none"
                     placeholder="Private notes regarding this application..."
                   ></textarea>
                 </div>
@@ -278,38 +306,11 @@ const ApplicationReview = () => {
             )}
           </div>
 
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-            <div className="px-6 py-4 border-b border-gray-200 bg-gray-100">
-              <h3 className="font-bold text-gray-900">Other Reviewers' Evaluations</h3>
-            </div>
-            <div className="p-6 space-y-4">
-              {otherReviews.length === 0 ? (
-                <p className="text-gray-500 text-sm text-center py-4">No other reviewers have evaluated this application yet.</p>
-              ) : (
-                otherReviews.map((rev) => {
-                  const revProfile = rev.reviewer?.profile;
-                  const revName = revProfile ? `${revProfile.firstName} ${revProfile.lastName}` : `Reviewer #${rev.reviewerId}`;
-                  return (
-                    <div key={rev.id} className="border border-gray-100 rounded-xl p-4 bg-gray-50">
-                      <div className="flex justify-between items-center mb-2">
-                        <p className="font-bold text-gray-900 text-sm">{revName}</p>
-                        <span className="px-2 py-1 bg-accent/10 text-accent rounded-lg text-xs font-bold">
-                          Score: {rev.totalScore}
-                        </span>
-                      </div>
-                      <p className="text-sm text-gray-600 whitespace-pre-wrap">{rev.comments || 'No remarks provided.'}</p>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </div>
-
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-900 overflow-hidden">
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-900 overflow-hidden flex-shrink-0 mt-auto">
             <div className="px-6 py-4 bg-gray-900 text-white">
               <h3 className="font-bold">Final Decision</h3>
             </div>
-            <div className="p-6 space-y-4">
+            <div className="p-6">
               {['APPROVED', 'REJECTED', 'WAITLISTED', 'NEEDS_REVISION', 'SHORTLISTED', 'DISBURSED'].includes(application.status) ? (
                 <div className={`border rounded-xl p-4 flex items-start gap-3 ${
                   application.status === 'APPROVED' || application.status === 'DISBURSED' ? 'bg-green-50 border-green-200 text-green-800' :
@@ -330,7 +331,39 @@ const ApplicationReview = () => {
                 </div>
               ) : (
                 <>
-                  <div className="relative">
+                  {/* 3 Boxes for larger screens - hidden if not evaluated or container is too short */}
+                  <div className={`${(!myReview || isShortContainer) ? 'hidden' : 'hidden xl:flex'} flex-col gap-3`}>
+                    <button
+                      type="button"
+                      onClick={() => setStatusOverride(statusOverride === 'APPROVED' ? '' : 'APPROVED')}
+                      className={`py-2.5 px-3 rounded-xl font-bold border transition-colors ${
+                        statusOverride === 'APPROVED' ? 'bg-green-100 border-green-500 text-green-800' : 'bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100'
+                      }`}
+                    >
+                      Approve
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setStatusOverride(statusOverride === 'SHORTLISTED' ? '' : 'SHORTLISTED')}
+                      className={`py-2.5 px-3 rounded-xl font-bold border transition-colors ${
+                        statusOverride === 'SHORTLISTED' ? 'bg-yellow-100 border-yellow-500 text-yellow-800' : 'bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100'
+                      }`}
+                    >
+                      Shortlist
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setStatusOverride(statusOverride === 'REJECTED' ? '' : 'REJECTED')}
+                      className={`py-2.5 px-3 rounded-xl font-bold border transition-colors ${
+                        statusOverride === 'REJECTED' ? 'bg-red-100 border-red-500 text-red-800' : 'bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100'
+                      }`}
+                    >
+                      Reject
+                    </button>
+                  </div>
+
+                  {/* Dropdown fallback for smaller screens OR short containers OR not yet evaluated */}
+                  <div className={`relative ${(!myReview || isShortContainer) ? 'block' : 'xl:hidden'}`}>
                     <select
                       value={statusOverride}
                       onChange={(e) => setStatusOverride(e.target.value)}
@@ -345,10 +378,11 @@ const ApplicationReview = () => {
                       <CaretDown weight="bold" />
                     </div>
                   </div>
+
                   <button
                     onClick={handleStatusUpdate}
                     disabled={!statusOverride}
-                    className="w-full py-2 bg-gray-900 text-white rounded-xl hover:bg-black transition-colors disabled:bg-gray-300"
+                    className="w-full py-3 font-bold text-lg bg-gray-900 text-white rounded-xl hover:bg-black transition-colors disabled:bg-gray-300 mt-6"
                   >
                     Update Application Status
                   </button>
@@ -359,6 +393,56 @@ const ApplicationReview = () => {
 
         </div>
 
+      </div>
+
+      {/* Other Reviewers' Evaluations - Moved below the grid */}
+      <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+        <div className="px-6 py-4 border-b border-gray-200 bg-gray-100">
+          <h3 className="font-bold text-gray-900">Other Reviewers' Evaluations</h3>
+        </div>
+        <div className="p-6 bg-gray-50/50">
+          {otherReviews.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-10 text-gray-400">
+              <UserCircle weight="light" className="w-12 h-12 mb-3 opacity-20" />
+              <p className="text-sm">No other reviewers have evaluated this application yet.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+              {otherReviews.map((rev) => {
+                const revProfile = rev.reviewer?.profile;
+                const revName = revProfile ? `${revProfile.firstName} ${revProfile.lastName}` : `Reviewer #${rev.reviewerId}`;
+                return (
+                  <div key={rev.id} className="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow">
+                    <div className="flex justify-between items-start mb-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-full bg-accent/10 flex items-center justify-center text-accent">
+                          <UserCircle weight="fill" className="w-6 h-6" />
+                        </div>
+                        <div>
+                          <p className="font-bold text-gray-900 text-sm leading-tight">{revName}</p>
+                          <p className="text-xs text-gray-500 mt-0.5">Reviewer</p>
+                        </div>
+                      </div>
+                      <div className="flex flex-col items-end">
+                        <div className="flex items-center gap-1.5 px-3 py-1 bg-green-50 text-green-700 rounded-full font-bold border border-green-200">
+                          <Star weight="fill" className="w-3.5 h-3.5" />
+                          <span className="text-sm">{rev.totalScore}</span>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="bg-gray-50 rounded-xl p-4 border border-gray-100">
+                      <p className="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Remarks</p>
+                      <p className="text-sm text-gray-700 whitespace-pre-wrap break-words leading-relaxed">
+                        {rev.comments || <span className="italic text-gray-400">No remarks provided.</span>}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
