@@ -9,6 +9,16 @@ const ScholarshipPortal = () => {
   const [myApplications, setMyApplications] = useState({});
   const [loading, setLoading] = useState(true);
 
+  const getButtonProps = (scholarshipId) => {
+    if (!user) return { text: 'Login to Apply', to: '/login' };
+    if (user.role === 'APPLICANT') return { text: 'Apply', to: `/applicant/apply/${scholarshipId}` };
+    if (user.role === 'REVIEWER') return { text: 'View Applicants', to: `/reviewer/applications/scholarship/${scholarshipId}` };
+    if (user.role === 'ADMIN') return { text: 'Edit Scholarship', to: `/admin/scholarships?edit=${scholarshipId}` };
+    
+    const rolePath = user.role.toLowerCase().replace('_', '');
+    return { text: 'Return to Dashboard', to: `/${rolePath}/dashboard` };
+  };
+
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -116,10 +126,10 @@ const ScholarshipPortal = () => {
                   </div>
                 ) : (
                   <Link
-                    to={`/applicant/apply/${scholarship.id}`}
+                    to={getButtonProps(scholarship.id).to}
                     className="w-full flex justify-center py-2 px-4 border border-transparent rounded-xl shadow-sm text-sm font-medium text-white bg-accent hover:bg-accent-hover transition-colors"
                   >
-                   Apply
+                   {getButtonProps(scholarship.id).text}
                   </Link>
                 )}
               </div>

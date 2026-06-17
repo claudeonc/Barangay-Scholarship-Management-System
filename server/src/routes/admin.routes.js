@@ -3,6 +3,7 @@ const router = express.Router();
 const { 
   getStats, 
   createScholarship, 
+  updateScholarship,
   toggleScholarshipStatus,
   getPendingDisbursements,
   releaseDisbursement,
@@ -15,6 +16,7 @@ router.use(authorize('ADMIN')); // Strictly Admins only
 
 router.get('/stats', getStats);
 router.post('/scholarships', createScholarship);
+router.put('/scholarships/:id', updateScholarship);
 router.put('/scholarships/:id/toggle', toggleScholarshipStatus);
 router.delete('/scholarships/:id', deleteScholarship);
 router.get('/disbursements/pending', getPendingDisbursements);

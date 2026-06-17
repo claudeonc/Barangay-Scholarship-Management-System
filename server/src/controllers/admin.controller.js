@@ -59,6 +59,49 @@ const createScholarship = async (req, res) => {
   }
 };
 
+// @desc    Update a scholarship
+// @route   PUT /api/admin/scholarships/:id
+// @access  Private (Admin)
+const updateScholarship = async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const { 
+      name, description, slots, allowanceAmount, 
+      applicationStart, applicationEnd,
+      minGwa, maxIncome
+    } = req.body;
+
+    const scholarshipExists = await prisma.scholarship.findUnique({ where: { id } });
+    if (!scholarshipExists) {
+      return res.status(404).json({ message: 'Scholarship not found' });
+    }
+
+    const updatedScholarship = await prisma.scholarship.update({
+      where: { id },
+      data: {
+        name,
+        description,
+        slots: parseInt(slots, 10),
+        allowanceAmount: parseFloat(allowanceAmount),
+        applicationStart: new Date(applicationStart),
+        applicationEnd: new Date(applicationEnd),
+        criteria: {
+          update: {
+            minGwa: parseFloat(minGwa),
+            maxMonthlyIncome: parseFloat(maxIncome)
+          }
+        }
+      },
+      include: { criteria: true }
+    });
+
+    res.status(200).json(updatedScholarship);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
 // @desc    Toggle scholarship active status
 // @route   PUT /api/admin/scholarships/:id/toggle
 // @access  Private (Admin)
@@ -160,6 +203,7 @@ const deleteScholarship = async (req, res) => {
 module.exports = {
   getStats,
   createScholarship,
+  updateScholarship,
   toggleScholarshipStatus,
   getPendingDisbursements,
   releaseDisbursement,

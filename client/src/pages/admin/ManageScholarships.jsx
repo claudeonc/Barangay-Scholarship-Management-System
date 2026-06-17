@@ -1,14 +1,15 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import client from '../../api/client';
-import { ArrowLeftIcon as ArrowLeft } from '@phosphor-icons/react';
-import { XIcon as X } from '@phosphor-icons/react';
+import { ArrowLeftIcon as ArrowLeft, XIcon as X, Trash, PencilSimple } from '@phosphor-icons/react';
 
 const ManageScholarships = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [scholarships, setScholarships] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
+  const [editId, setEditId] = useState(null);
   
   // Form State
   const [formData, setFormData] = useState({
@@ -20,34 +21,70 @@ const ManageScholarships = () => {
     try {
       const res = await client.get('/scholarships');
       setScholarships(res.data);
+      return res.data;
     } catch (err) {
       console.error(err);
+      return [];
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    fetchScholarships();
+    const init = async () => {
+      const data = await fetchScholarships();
+      const editParam = searchParams.get('edit');
+      if (editParam && data.length > 0) {
+        const toEdit = data.find(s => s.id === parseInt(editParam));
+        if (toEdit) {
+          handleEditClick(toEdit);
+          setSearchParams({});
+        }
+      }
+    };
+    init();
   }, []);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleCreate = async (e) => {
+  const resetForm = () => {
+    setFormData({
+      name: '', description: '', slots: '', allowanceAmount: '', 
+      applicationStart: '', applicationEnd: '', minGwa: '', maxIncome: ''
+    });
+    setEditId(null);
+  };
+
+  const handleEditClick = (scholarship) => {
+    setEditId(scholarship.id);
+    setFormData({
+      name: scholarship.name,
+      description: scholarship.description,
+      slots: scholarship.slots,
+      allowanceAmount: scholarship.allowanceAmount,
+      applicationStart: new Date(scholarship.applicationStart).toISOString().split('T')[0],
+      applicationEnd: new Date(scholarship.applicationEnd).toISOString().split('T')[0],
+      minGwa: scholarship.criteria?.minGwa || '',
+      maxIncome: scholarship.criteria?.maxMonthlyIncome || ''
+    });
+    setShowModal(true);
+  };
+
+  const handleModalSubmit = async (e) => {
     e.preventDefault();
     try {
-      await client.post('/admin/scholarships', formData);
+      if (editId) {
+        await client.put(`/admin/scholarships/${editId}`, formData);
+      } else {
+        await client.post('/admin/scholarships', formData);
+      }
       setShowModal(false);
       fetchScholarships();
-      // Reset form
-      setFormData({
-        name: '', description: '', slots: '', allowanceAmount: '', 
-        applicationStart: '', applicationEnd: '', minGwa: '', maxIncome: ''
-      });
+      resetForm();
     } catch (err) {
-      alert('Failed to create scholarship');
+      alert(`Failed to ${editId ? 'update' : 'create'} scholarship`);
     }
   };
 
@@ -87,7 +124,7 @@ const ManageScholarships = () => {
           </div>
         </div>
         <button 
-          onClick={() => setShowModal(true)}
+          onClick={() => { resetForm(); setShowModal(true); }}
           className="px-4 py-2 bg-accent text-white rounded-xl font-medium shadow-sm hover:bg-accent-hover transition-colors"
         >
           + New Scholarship
@@ -119,16 +156,26 @@ const ManageScholarships = () => {
               <div className="bg-gray-50 px-6 py-4 border-t border-gray-100 flex justify-between items-center mt-auto">
                 <button 
                   onClick={() => toggleStatus(scholarship.id)}
-                  className={`text-sm font-medium px-4 py-2 rounded-lg transition-colors ${scholarship.isActive ? 'bg-orange-50 text-orange-700 hover:bg-orange-100' : 'bg-green-50 text-green-700 hover:bg-green-100'}`}
+                  className={`text-sm font-medium px-4 py-2 rounded-lg transition-colors border-2 ${scholarship.isActive ? 'bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200' : 'bg-green-50 text-green-700 border-green-200 hover:bg-green-100'}`}
                 >
                   {scholarship.isActive ? 'Deactivate' : 'Activate'}
                 </button>
-                <button 
-                  onClick={() => handleDelete(scholarship.id)}
-                  className="text-sm font-medium px-4 py-2 rounded-lg bg-red-50 text-red-700 hover:bg-red-100 transition-colors"
-                >
-                  Delete
-                </button>
+                <div className="flex gap-2">
+                  <button 
+                    onClick={() => handleEditClick(scholarship)}
+                    className="p-2 rounded-lg bg-gray-50 text-gray-500 hover:bg-gray-100 hover:text-gray-700 transition-colors"
+                    title="Edit"
+                  >
+                    <PencilSimple size={20} weight="bold" />
+                  </button>
+                  <button 
+                    onClick={() => handleDelete(scholarship.id)}
+                    className="p-2 rounded-lg bg-gray-50 text-gray-500 hover:bg-gray-100 hover:text-gray-700 transition-colors"
+                    title="Delete"
+                  >
+                    <Trash size={20} weight="bold" />
+                  </button>
+                </div>
               </div>
             </div>
           ))
@@ -140,12 +187,12 @@ const ManageScholarships = () => {
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <div className="p-6 border-b border-gray-100 flex justify-between items-center sticky top-0 bg-white">
-              <h2 className="text-xl font-bold text-gray-900">Create New Scholarship</h2>
-              <button onClick={() => setShowModal(false)} className="text-gray-400 hover:text-gray-600">
+              <h2 className="text-xl font-bold text-gray-900">{editId ? 'Edit Scholarship' : 'Create New Scholarship'}</h2>
+              <button onClick={() => { setShowModal(false); resetForm(); }} className="text-gray-400 hover:text-gray-600">
                 <X className="w-6 h-6" />
               </button>
             </div>
-            <form onSubmit={handleCreate} className="p-6 space-y-6">
+            <form onSubmit={handleModalSubmit} className="p-6 space-y-6">
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Scholarship Name</label>
@@ -189,8 +236,8 @@ const ManageScholarships = () => {
                 </div>
               </div>
               <div className="pt-4 flex justify-end gap-3 border-t border-gray-100">
-                <button type="button" onClick={() => setShowModal(false)} className="px-6 py-2 text-gray-600 font-medium hover:bg-gray-50 rounded-xl transition-colors">Cancel</button>
-                <button type="submit" className="px-6 py-2 bg-accent text-white font-bold rounded-xl hover:bg-accent-hover transition-colors">Create Scholarship</button>
+                <button type="button" onClick={() => { setShowModal(false); resetForm(); }} className="px-6 py-2 text-gray-600 font-medium hover:bg-gray-50 rounded-xl transition-colors">Cancel</button>
+                <button type="submit" className="px-6 py-2 bg-accent text-white font-bold rounded-xl hover:bg-accent-hover transition-colors">{editId ? 'Update Scholarship' : 'Create Scholarship'}</button>
               </div>
             </form>
           </div>
