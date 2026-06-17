@@ -13,7 +13,13 @@ const ApplicationList = () => {
     const fetchApplications = async () => {
       try {
         const res = await client.get('/applications/my-applications');
-        setApplications(res.data);
+        const validApps = res.data.filter(app => {
+          if (app.status === 'DRAFT' && (!app.documents || app.documents.length === 0)) {
+            return false;
+          }
+          return true;
+        });
+        setApplications(validApps);
       } catch (err) {
         console.error('Failed to fetch applications', err);
       } finally {

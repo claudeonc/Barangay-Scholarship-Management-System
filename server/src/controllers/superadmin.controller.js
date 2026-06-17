@@ -220,9 +220,17 @@ const deleteUser = async (req, res) => {
 
     // Delete related data
     await prisma.notification.deleteMany({ where: { userId: id } });
-    await prisma.application.deleteMany({ where: { applicantId: id } });
     await prisma.applicantProfile.deleteMany({ where: { userId: id } });
     await prisma.review.deleteMany({ where: { reviewerId: id } });
+
+    // Delete application dependencies
+    await prisma.document.deleteMany({ where: { application: { applicantId: id } } });
+    await prisma.review.deleteMany({ where: { application: { applicantId: id } } });
+    await prisma.statusHistory.deleteMany({ where: { application: { applicantId: id } } });
+    await prisma.gradeSubmission.deleteMany({ where: { application: { applicantId: id } } });
+    await prisma.disbursement.deleteMany({ where: { application: { applicantId: id } } });
+
+    await prisma.application.deleteMany({ where: { applicantId: id } });
     await prisma.user.delete({ where: { id } });
 
     res.status(200).json({ message: 'User deleted successfully' });
