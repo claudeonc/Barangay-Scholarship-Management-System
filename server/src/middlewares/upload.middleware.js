@@ -23,7 +23,7 @@ const storage = multer.diskStorage({
 
 const checkFileType = (file, cb) => {
   // Allowed ext
-  const filetypes = /pdf|doc|docx|jpg|jpeg|png/;
+  const filetypes = /pdf/;
   // Check ext
   const extname = filetypes.test(path.extname(file.originalname).toLowerCase());
   // Check mime
@@ -32,7 +32,7 @@ const checkFileType = (file, cb) => {
   if (mimetype && extname) {
     return cb(null, true);
   } else {
-    cb('Error: Documents or Images Only!');
+    cb(new Error('Error: PDF Only!'));
   }
 };
 
@@ -41,7 +41,7 @@ const upload = multer({
   fileFilter: function (req, file, cb) {
     checkFileType(file, cb);
   },
-  limits: { fileSize: 5000000 }, // 5MB limit
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
 });
 
 module.exports = upload;

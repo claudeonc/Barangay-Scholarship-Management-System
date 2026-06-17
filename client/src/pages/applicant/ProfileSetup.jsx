@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import client from '../../api/client';
 import { ArrowLeftIcon as ArrowLeft, CaretDownIcon as CaretDown } from '@phosphor-icons/react';
 import { PROGRAM_LIST } from '../../constants/programs';
@@ -68,6 +68,7 @@ const SearchableSelect = ({ options, value, onChange, placeholder }) => {
 
 const ProfileSetup = () => {
   const navigate = useNavigate();
+  const { state } = useLocation();
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
   const [isOtherCourse, setIsOtherCourse] = useState(false);
@@ -127,7 +128,7 @@ const ProfileSetup = () => {
     setLoading(true);
     try {
       await client.post('/profile', formData);
-      navigate('/applicant/dashboard');
+      navigate(state?.returnTo || '/applicant/dashboard');
     } catch (err) {
       console.error(err);
       alert('Failed to save profile');

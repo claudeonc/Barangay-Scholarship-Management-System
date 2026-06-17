@@ -82,9 +82,10 @@ const submitReview = async (req, res) => {
       await prisma.statusHistory.create({
         data: {
           applicationId,
-          status: 'UNDER_REVIEW',
-          remarks: 'Application is now under review',
-          changedById: reviewerId
+          fromStatus: 'SUBMITTED',
+          toStatus: 'UNDER_REVIEW',
+          reason: 'Application is now under review',
+          changedBy: reviewerId
         }
       });
     }

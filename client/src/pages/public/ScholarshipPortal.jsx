@@ -19,6 +19,65 @@ const ScholarshipPortal = () => {
     return { text: 'Return to Dashboard', to: `/${rolePath}/dashboard` };
   };
 
+  const renderActionContent = (scholarship) => {
+    const app = myApplications[scholarship.id];
+
+    if (!app) {
+      const props = getButtonProps(scholarship.id);
+      return (
+        <Link
+          to={props.to}
+          className="w-full flex justify-center py-2 px-4 border border-transparent rounded-xl shadow-sm text-sm font-medium text-white bg-accent hover:bg-accent-hover transition-colors"
+        >
+          {props.text}
+        </Link>
+      );
+    }
+
+    if (app.status === 'DRAFT') {
+      const hasDocs = app.documents && app.documents.length > 0;
+      if (!hasDocs) {
+        const props = getButtonProps(scholarship.id);
+        return (
+          <Link
+            to={props.to}
+            className="w-full flex justify-center py-2 px-4 border border-transparent rounded-xl shadow-sm text-sm font-medium text-white bg-accent hover:bg-accent-hover transition-colors"
+          >
+            {props.text}
+          </Link>
+        );
+      } else {
+        return (
+          <Link
+            to={`/applicant/apply/${scholarship.id}`}
+            className="w-full flex justify-center py-2 px-4 border border-accent rounded-xl shadow-sm text-sm font-medium text-accent bg-white hover:bg-gray-50 transition-colors"
+          >
+            Continue Draft
+          </Link>
+        );
+      }
+    }
+
+    return (
+      <div className="text-center">
+        <span className={`inline-flex items-center px-4 py-2 rounded-xl text-sm font-bold w-full justify-center border transition-all ${
+          app.status === 'APPROVED' || app.status === 'DISBURSED' ? 'bg-green-50 text-green-700 border-green-200' :
+          app.status === 'REJECTED' ? 'bg-red-50 text-red-700 border-red-200' :
+          app.status === 'NEEDS_REVISION' ? 'bg-orange-50 text-orange-700 border-orange-200' :
+          app.status === 'SHORTLISTED' ? 'bg-yellow-50 text-yellow-700 border-yellow-200' :
+          'bg-blue-50 text-blue-700 border-blue-200'
+        }`}>
+          {app.status === 'APPROVED' || app.status === 'DISBURSED' ? 'Approved' :
+           app.status === 'REJECTED' ? 'Rejected' :
+           app.status === 'NEEDS_REVISION' ? 'Needs Revision' :
+           app.status === 'WAITLISTED' ? 'Waitlisted' :
+           app.status === 'SHORTLISTED' ? 'Shortlisted' :
+           'Applied (In review)'}
+        </span>
+      </div>
+    );
+  };
+
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -107,31 +166,7 @@ const ScholarshipPortal = () => {
                 </div>
               </div>
               <div className="bg-gray-50 px-6 py-4 border-t border-gray-100 mt-auto">
-                {myApplications[scholarship.id] ? (
-                  <div className="text-center">
-                    <span className={`inline-flex items-center px-4 py-2 rounded-xl text-sm font-bold w-full justify-center border transition-all ${
-                      myApplications[scholarship.id].status === 'APPROVED' || myApplications[scholarship.id].status === 'DISBURSED' ? 'bg-green-50 text-green-700 border-green-200' :
-                      myApplications[scholarship.id].status === 'REJECTED' ? 'bg-red-50 text-red-700 border-red-200' :
-                      myApplications[scholarship.id].status === 'NEEDS_REVISION' ? 'bg-orange-50 text-orange-700 border-orange-200' :
-                      myApplications[scholarship.id].status === 'SHORTLISTED' ? 'bg-yellow-50 text-yellow-700 border-yellow-200' :
-                      'bg-blue-50 text-blue-700 border-blue-200'
-                    }`}>
-                      {myApplications[scholarship.id].status === 'APPROVED' || myApplications[scholarship.id].status === 'DISBURSED' ? 'Approved' :
-                       myApplications[scholarship.id].status === 'REJECTED' ? 'Rejected' :
-                       myApplications[scholarship.id].status === 'NEEDS_REVISION' ? 'Needs Revision' :
-                       myApplications[scholarship.id].status === 'WAITLISTED' ? 'Waitlisted' :
-                       myApplications[scholarship.id].status === 'SHORTLISTED' ? 'Shortlisted' :
-                       'Applied (In review)'}
-                    </span>
-                  </div>
-                ) : (
-                  <Link
-                    to={getButtonProps(scholarship.id).to}
-                    className="w-full flex justify-center py-2 px-4 border border-transparent rounded-xl shadow-sm text-sm font-medium text-white bg-accent hover:bg-accent-hover transition-colors"
-                  >
-                   {getButtonProps(scholarship.id).text}
-                  </Link>
-                )}
+                {renderActionContent(scholarship)}
               </div>
             </div>
           ))}

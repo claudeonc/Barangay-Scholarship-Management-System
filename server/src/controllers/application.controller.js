@@ -119,9 +119,10 @@ const submitApplication = async (req, res) => {
     await prisma.statusHistory.create({
       data: {
         applicationId,
-        status: 'SUBMITTED',
-        remarks: 'Application submitted by user',
-        changedById: req.user.id
+        fromStatus: 'DRAFT',
+        toStatus: 'SUBMITTED',
+        reason: 'Application submitted by user',
+        changedBy: req.user.id
       }
     });
 
