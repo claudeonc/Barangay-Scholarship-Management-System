@@ -17,8 +17,26 @@ const Register = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [resendStatus, setResendStatus] = useState('');
   const [resendMessage, setResendMessage] = useState('');
+  const [isShaking, setIsShaking] = useState(false);
   const navigate = useNavigate();
   const { register, login } = useAuth();
+
+  const passwordRequirements = [
+    { regex: /.{8,}/, text: 'At least 8 characters' },
+    { regex: /[A-Z]/, text: 'Uppercase letter' },
+    { regex: /[a-z]/, text: 'Lowercase letter' },
+    { regex: /[0-9]/, text: 'Number' },
+    { regex: /[^A-Za-z0-9]/, text: 'Special character' }
+  ];
+
+  const isPasswordValid = passwordRequirements.every(req => req.regex.test(formData.password));
+  const metRequirementsCount = passwordRequirements.filter(req => req.regex.test(formData.password)).length;
+
+  const getPasswordColorClass = () => {
+    if (isPasswordValid) return 'text-green-600';
+    if (metRequirementsCount >= 3) return 'text-yellow-600';
+    return 'text-red-500';
+  };
 
   const handleAutoLogin = async () => {
     setIsLoading(true);
@@ -56,6 +74,14 @@ const Register = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    
+    if (!isPasswordValid) {
+      setIsShaking(true);
+      setTimeout(() => setIsShaking(false), 400);
+      setError('Please ensure your password meets all requirements.');
+      return;
+    }
+
     setIsLoading(true);
     setError('');
     
@@ -219,13 +245,18 @@ const Register = () => {
                     )}
                   </button>
                 </div>
+                {formData.password && (
+                  <div className={`mt-2 text-xs font-medium transition-colors ${getPasswordColorClass()} ${isShaking ? 'animate-shake' : ''}`}>
+                    Password must be at least 8 characters, and include an uppercase letter, a lowercase letter, a number, and a special character.
+                  </div>
+                )}
               </div>
 
               <button
                 type="submit"
                 disabled={isLoading}
                 className={`w-full py-3 rounded-xl text-white font-medium shadow-md transition-all mt-2 ${
-                  isLoading 
+                  isLoading
                     ? 'bg-accent/50 cursor-not-allowed shadow-none' 
                     : 'bg-accent hover:bg-accent-hover hover:shadow-accent/20 active:scale-[0.98]'
                 }`}

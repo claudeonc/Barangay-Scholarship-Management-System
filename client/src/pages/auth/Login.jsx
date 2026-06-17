@@ -46,9 +46,9 @@ const Login = () => {
         </div>
 
         {error && (
-          <div className="mb-6 text-red-600 text-sm flex items-center justify-center gap-2 font-medium">
-            <WarningCircle className="w-5 h-5 shrink-0" />
-            <span>{error}</span>
+          <div className="mb-6 p-4 bg-red-50 text-red-700 text-sm rounded-xl border border-red-100 flex items-start gap-3">
+            <WarningCircle className="w-5 h-5 shrink-0 mt-0.5" />
+            <span className="text-left">{error}</span>
           </div>
         )}
 

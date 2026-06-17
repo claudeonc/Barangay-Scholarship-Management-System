@@ -95,7 +95,7 @@ const loginUser = async (req, res) => {
          return res.status(403).json({ message: 'Account is deactivated' });
       }
       if (!user.isEmailVerified) {
-         return res.status(403).json({ message: 'Please verify your email before logging in. Check your inbox.' });
+         return res.status(403).json({ message: 'Please verify your email before logging in.' });
       }
 
       res.json({
