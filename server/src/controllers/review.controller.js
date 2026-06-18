@@ -195,47 +195,56 @@ const getReviewerStats = async (req, res) => {
 // @access  Private (Reviewer/Admin)
 const getReviewerActivities = async (req, res) => {
   try {
-    const [reviews, statusHistories] = await Promise.all([
-      prisma.review.findMany({
-        include: {
-          reviewer: {
-            include: { profile: { select: { firstName: true, lastName: true } } }
-          },
-          application: {
-            include: {
-              scholarship: { select: { name: true } },
-              applicant: {
-                include: { profile: { select: { firstName: true, lastName: true } } }
-              }
-            }
-          }
-        }
-      }),
-      prisma.statusHistory.findMany({
-        include: {
-          application: {
-            include: {
-              scholarship: { select: { name: true } },
-              applicant: {
-                include: { profile: { select: { firstName: true, lastName: true } } }
-              }
-            }
-          }
-        }
-      })
-    ]);
+    let reviews = [];
+    let statusHistories = [];
 
-    // Fetch system activities separately - gracefully handle if table doesn't exist yet
+    if (req.user.role !== 'SUPER_ADMIN') {
+      const results = await Promise.all([
+        prisma.review.findMany({
+          include: {
+            reviewer: {
+              include: { profile: { select: { firstName: true, lastName: true } } }
+            },
+            application: {
+              include: {
+                scholarship: { select: { name: true } },
+                applicant: {
+                  include: { profile: { select: { firstName: true, lastName: true } } }
+                }
+              }
+            }
+          }
+        }),
+        prisma.statusHistory.findMany({
+          include: {
+            application: {
+              include: {
+                scholarship: { select: { name: true } },
+                applicant: {
+                  include: { profile: { select: { firstName: true, lastName: true } } }
+                }
+              }
+            }
+          }
+        })
+      ]);
+      reviews = results[0];
+      statusHistories = results[1];
+    }
+
+    // Fetch system activities only for SUPER_ADMIN
     let systemActivities = [];
-    try {
-      systemActivities = await prisma.systemActivity.findMany({
-        include: {
-          user: { include: { profile: { select: { firstName: true, lastName: true } } } },
-          targetUser: { include: { profile: { select: { firstName: true, lastName: true } } } }
-        }
-      });
-    } catch (err) {
-      console.warn('SystemActivity table not available yet. Run "prisma db push" to create it.', err.code);
+    if (req.user.role === 'SUPER_ADMIN') {
+      try {
+        systemActivities = await prisma.systemActivity.findMany({
+          include: {
+            user: { include: { profile: { select: { firstName: true, lastName: true } } } },
+            targetUser: { include: { profile: { select: { firstName: true, lastName: true } } } }
+          }
+        });
+      } catch (err) {
+        console.warn('SystemActivity table not available yet. Run "prisma db push" to create it.', err.code);
+      }
     }
 
     // We need to fetch the profiles of the users who changed the status.
@@ -260,6 +269,7 @@ const getReviewerActivities = async (req, res) => {
         type: 'EVALUATION',
         reviewerId: r.reviewerId,
         reviewerName: `${r.reviewer.profile.lastName}, ${r.reviewer.profile.firstName}`,
+        reviewerRole: r.reviewer.role,
         applicantName: `${r.application.applicant.profile.lastName}, ${r.application.applicant.profile.firstName}`,
         scholarshipName: r.application.scholarship.name,
         score: r.totalScore,
@@ -278,6 +288,7 @@ const getReviewerActivities = async (req, res) => {
         type: 'DECISION',
         reviewerId: h.changedBy,
         reviewerName: `${changer.profile.lastName}, ${changer.profile.firstName}`,
+        reviewerRole: changer.role,
         applicantName: `${h.application.applicant.profile.lastName}, ${h.application.applicant.profile.firstName}`,
         scholarshipName: h.application.scholarship.name,
         score: null,

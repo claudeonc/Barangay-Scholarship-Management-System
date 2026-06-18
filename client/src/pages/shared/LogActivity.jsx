@@ -80,7 +80,13 @@ const LogActivity = () => {
 
   // Split into my activities and others
   const myActivities = filteredActivities.filter(a => a.reviewerId === user.id);
-  const otherActivities = filteredActivities.filter(a => a.reviewerId !== user.id);
+  const otherActivities = filteredActivities.filter(a => {
+    if (a.reviewerId === user.id) return false;
+    if (user?.role === 'ADMIN') {
+      return a.reviewerRole === 'ADMIN';
+    }
+    return true;
+  });
 
   const ActivityList = ({ title, icon: Icon, items, emptyMessage }) => (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden flex flex-col h-full">
@@ -197,7 +203,7 @@ const LogActivity = () => {
             >
               <option value="BOTH">Show Both</option>
               <option value="MINE">My Activity Only</option>
-              <option value="OTHERS">Other Reviewers Only</option>
+              <option value="OTHERS">{user?.role === 'ADMIN' ? 'Other Admins Only' : 'Other Reviewers Only'}</option>
             </select>
           </div>
         )}
@@ -217,10 +223,10 @@ const LogActivity = () => {
           )}
           {(ownershipFilter === 'BOTH' || ownershipFilter === 'OTHERS') && (
             <ActivityList 
-              title="Other Reviewers' Activity" 
+              title={user?.role === 'ADMIN' ? "Other Admins' Activity" : "Other Reviewers' Activity"} 
               icon={Users} 
               items={otherActivities} 
-              emptyMessage="No activity found from other reviewers matching your criteria." 
+              emptyMessage={`No activity found from other ${user?.role === 'ADMIN' ? 'admins' : 'reviewers'} matching your criteria.`} 
             />
           )}
         </div>

@@ -137,7 +137,13 @@ const ApplicationReview = () => {
   if (!application) return null;
 
   const { profile } = application.applicant;
-  const otherReviews = application.reviews?.filter(r => r.reviewerId !== Number(user?.id)) || [];
+  const otherReviews = application.reviews?.filter(r => {
+    if (r.reviewerId === Number(user?.id)) return false;
+    if (user?.role === 'ADMIN') {
+      return r.reviewer?.role === 'ADMIN';
+    }
+    return true;
+  }) || [];
 
   return (
     <>
@@ -417,13 +423,13 @@ const ApplicationReview = () => {
       {/* Other Reviewers' Evaluations - Moved below the grid */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
         <div className="px-6 py-4 border-b border-gray-200 bg-gray-100">
-          <h3 className="font-bold text-gray-900">Other Reviewers' Evaluations</h3>
+          <h3 className="font-bold text-gray-900">{user?.role === 'ADMIN' ? "Other Admins' Evaluations" : "Other Reviewers' Evaluations"}</h3>
         </div>
         <div className="p-6 bg-gray-50/50">
           {otherReviews.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-10 text-gray-400">
               <UserCircle weight="light" className="w-12 h-12 mb-3 opacity-20" />
-              <p className="text-sm">No other reviewers have evaluated this application yet.</p>
+              <p className="text-sm">No other {user?.role === 'ADMIN' ? 'admins' : 'reviewers'} have evaluated this application yet.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
@@ -439,7 +445,7 @@ const ApplicationReview = () => {
                         </div>
                         <div>
                           <p className="font-bold text-gray-900 text-sm leading-tight">{revName}</p>
-                          <p className="text-xs text-gray-500 mt-0.5">Reviewer</p>
+                          <p className="text-xs text-gray-500 mt-0.5">{rev.reviewer?.role === 'ADMIN' ? 'Admin' : 'Reviewer'}</p>
                         </div>
                       </div>
                       <div className="flex flex-col items-end">
