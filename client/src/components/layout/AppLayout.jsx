@@ -96,7 +96,7 @@ const AppLayout = () => {
         {/* Hero Container */}
         {location.pathname === '/' &&
           <div
-            className="flex flex-col items-center justify-start pt-8 min-h-[calc(100vh-50rem)] h-[50vh] w-full rounded-[20px] text-center bg-[#f3f3f3] bg-cover bg-center bg-no-repeat font-sans"
+            className="flex flex-col items-center justify-start pt-8 h-[53vh] md:h-[400px] lg:h-[420px] w-[calc(100%-2rem)] xl:w-full max-w-7xl mx-auto rounded-[20px] text-center bg-[#f3f3f3] bg-cover bg-center bg-no-repeat font-sans"
             style={{ backgroundImage: `url(${heroImage})` }}
           >
             {/* Hero Badge */}

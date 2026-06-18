@@ -79,7 +79,7 @@ const ProfileSetup = () => {
     firstName: '', lastName: '', middleName: '', birthDate: '', gender: 'Male',
     contactNumber: '', address: '', purok: '',
     monthlyIncome: '', numberOfSiblings: '', parentStatus: 'Both', guardianName: '', guardianContact: '',
-    currentSchool: '', yearLevel: '', course: '', gwa: '', schoolYear: ''
+    currentSchool: '', yearLevel: '', course: '', gwa: ''
   });
   const [initialData, setInitialData] = useState(null);
 
@@ -159,7 +159,7 @@ const ProfileSetup = () => {
           firstName: '', lastName: '', middleName: '', birthDate: '', gender: 'Male',
           contactNumber: '', address: '', purok: '',
           monthlyIncome: '', numberOfSiblings: '', parentStatus: 'Both', guardianName: '', guardianContact: '',
-          currentSchool: '', yearLevel: '', course: '', gwa: '', schoolYear: ''
+          currentSchool: '', yearLevel: '', course: '', gwa: ''
         });
         setIsOtherCourse(false);
       }
@@ -191,11 +191,11 @@ const ProfileSetup = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">First Name *</label>
-              <input type="text" name="firstName" value={formData.firstName} onChange={handleChange} required className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" />
+              <input type="text" name="firstName" value={formData.firstName} onChange={handleChange} maxLength="100" required className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Last Name *</label>
-              <input type="text" name="lastName" value={formData.lastName} onChange={handleChange} required className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" />
+              <input type="text" name="lastName" value={formData.lastName} onChange={handleChange} maxLength="100" required className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Birth Date *</label>
@@ -216,11 +216,11 @@ const ProfileSetup = () => {
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">House No. / Street *</label>
-              <input type="text" name="address" value={formData.address} onChange={handleChange} required className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" />
+              <input type="text" name="address" value={formData.address} onChange={handleChange} maxLength="255" required className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Purok / Zone *</label>
-              <input type="text" name="purok" value={formData.purok} onChange={handleChange} required className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" />
+              <input type="text" name="purok" value={formData.purok} onChange={handleChange} maxLength="100" required className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Barangay</label>
@@ -281,7 +281,7 @@ const ProfileSetup = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <div className="sm:col-span-2">
               <label className="block text-sm font-medium text-gray-700 mb-1">Current School *</label>
-              <input type="text" name="currentSchool" value={formData.currentSchool} onChange={handleChange} required className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" />
+              <input type="text" name="currentSchool" value={formData.currentSchool} onChange={handleChange} maxLength="255" required className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" />
             </div>
             <div className="sm:col-span-2">
               <label className="block text-sm font-medium text-gray-700 mb-1">Course/Program</label>
@@ -307,6 +307,7 @@ const ProfileSetup = () => {
                     value={formData.course} 
                     onChange={handleChange} 
                     placeholder="Please specify your course/program" 
+                    maxLength="255"
                     required 
                     className="w-full px-4 py-2 pr-12 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" 
                   />
@@ -359,21 +360,7 @@ const ProfileSetup = () => {
                 </div>
               </div>
             </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">School Year *</label>
-              <div className="relative">
-                <select name="schoolYear" value={formData.schoolYear} onChange={handleChange} required className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-accent/50 outline-none appearance-none pr-10">
-                  <option value="" disabled>Select School Year</option>
-                  <option value="2023-2024">2023-2024</option>
-                  <option value="2024-2025">2024-2025</option>
-                  <option value="2025-2026">2025-2026</option>
-                  <option value="2026-2027">2026-2027</option>
-                </select>
-                <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
-                  <CaretDown weight="bold" />
-                </div>
-              </div>
-            </div>
+
           </div>
         </div>
 

@@ -10,9 +10,9 @@ const Home = () => {
     <>
 
 
-      <div className="flex flex-col items-center justify-center min-h-[calc(100vh-8rem)] text-center bg-primary-bg font-sans selection:bg-accent/20">
+      <div className="flex flex-col items-center justify-start min-h-[calc(100vh-8rem)] text-center bg-primary-bg font-sans selection:bg-accent/20">
 
-        <h1 className="text-5xl md:text-7xl font-semibold text-text-primary tracking-tight mb-6 max-w-4xl leading-tight">
+        <h1 className="text-5xl md:text-7xl font-semibold text-text-primary tracking-tight mb-[40px] mt-[12px] max-w-5xl leading-tight">
           Your Educational Future Begins at{' '}
           <span className="inline-flex items-center gap-3 text-[#B07D54] whitespace-nowrap">
             

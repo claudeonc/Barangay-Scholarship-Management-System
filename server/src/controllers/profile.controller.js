@@ -24,7 +24,7 @@ const getProfile = async (req, res) => {
 // @access  Private
 const upsertProfile = async (req, res) => {
   try {
-    const { id, createdAt, updatedAt, userId, user, ...rest } = req.body;
+    const { id, createdAt, updatedAt, userId, user, schoolYear, ...rest } = req.body;
     const profileData = { ...rest, userId: req.user.id };
     
     // Ensure numeric fields are correctly parsed if they come as strings

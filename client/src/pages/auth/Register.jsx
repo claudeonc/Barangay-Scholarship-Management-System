@@ -227,6 +227,7 @@ const Register = () => {
                   name="email"
                   value={formData.email}
                   onChange={handleChange}
+                  maxLength="100"
                   className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-accent/50 focus:ring-2 focus:ring-accent/20 outline-none transition-all"
                   required
                 />
@@ -241,6 +242,7 @@ const Register = () => {
                     value={formData.password}
                     onChange={handleChange}
                     minLength="8"
+                    maxLength="128"
                     className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-accent/50 focus:ring-2 focus:ring-accent/20 outline-none transition-all pr-12"
                     required
                   />

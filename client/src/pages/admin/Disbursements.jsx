@@ -567,6 +567,7 @@ const Disbursements = () => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-accent/50 transition-shadow text-sm"
+              maxLength="100"
             />
           </div>
 
@@ -616,7 +617,7 @@ const Disbursements = () => {
         <div className="flex flex-col gap-4">
           {/* Tabs */}
           <div className="flex justify-start">
-          <div className="flex bg-gray-100/80 p-1.5 rounded-2xl w-full sm:w-auto">
+          <div className="flex bg-gray-200 p-1.5 rounded-2xl w-full sm:w-auto">
             <button
               onClick={() => { setActiveTab('pending'); setFilterStatus('ALL'); }}
               className={`flex-1 sm:flex-none px-6 py-2.5 text-sm font-medium rounded-xl transition-all duration-200 ${activeTab === 'pending'

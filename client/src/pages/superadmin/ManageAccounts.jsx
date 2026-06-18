@@ -355,7 +355,7 @@ const ManageAccounts = () => {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
-                <input type="text" value={createForm.password} onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })} minLength="8" className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" required />
+                <input type="text" value={createForm.password} onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })} minLength="8" maxLength="128" className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" required />
                 {createForm.password && (
                   <div className={`mt-2 text-xs font-medium transition-colors ${getPasswordValidation(createForm.password).colorClass}`}>
                     Password must be at least 8 characters, and include an uppercase letter, a lowercase letter, a number, and a special character.
@@ -403,7 +403,7 @@ const ManageAccounts = () => {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">New Password <span className="text-gray-400 font-normal">(leave blank to keep current)</span></label>
-                <input type="text" value={editingUser.newPassword} onChange={(e) => setEditingUser({ ...editingUser, newPassword: e.target.value })} minLength="8" placeholder="Enter new password..." className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" />
+                <input type="text" value={editingUser.newPassword} onChange={(e) => setEditingUser({ ...editingUser, newPassword: e.target.value })} minLength="8" maxLength="128" placeholder="Enter new password..." className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" />
                 {editingUser.newPassword && (
                   <div className={`mt-2 text-xs font-medium transition-colors ${getPasswordValidation(editingUser.newPassword).colorClass}`}>
                     Password must be at least 8 characters, and include an uppercase letter, a lowercase letter, a number, and a special character.
