@@ -25,7 +25,7 @@ const Dashboard = () => {
   }, []);
 
   const activeCount = applications.filter(a => ['SUBMITTED', 'UNDER_REVIEW', 'NEEDS_REVISION'].includes(a.status)).length;
-  const approvedCount = applications.filter(a => a.status === 'APPROVED').length;
+  const approvedCount = applications.filter(a => a.status === 'APPROVED' || a.status === 'DISBURSED').length;
   const underReviewCount = applications.filter(a => a.status === 'UNDER_REVIEW').length;
   
   const recentApps = applications.slice(0, 3);
@@ -109,6 +109,7 @@ const Dashboard = () => {
                     app.status === 'APPROVED' ? 'bg-green-100 text-green-700' :
                     app.status === 'REJECTED' ? 'bg-red-100 text-red-700' :
                     app.status === 'DRAFT' ? 'bg-gray-100 text-gray-700' :
+                    app.status === 'DISBURSED' ? 'bg-blue-100 text-blue-700' :
                     'bg-yellow-100 text-yellow-700'
                   }`}>
                     {app.status.replace('_', ' ')}

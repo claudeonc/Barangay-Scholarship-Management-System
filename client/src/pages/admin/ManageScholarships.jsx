@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import client from '../../api/client';
-import { ArrowLeftIcon as ArrowLeft, XIcon as X, Trash, PencilSimple } from '@phosphor-icons/react';
+import { ArrowLeftIcon as ArrowLeft, XIcon as X, Trash, PencilSimple, Wallet, CheckCircle } from '@phosphor-icons/react';
 
 const ManageScholarships = () => {
   const navigate = useNavigate();
@@ -10,10 +10,32 @@ const ManageScholarships = () => {
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editId, setEditId] = useState(null);
-  
+
+  // Deposit State
+  const [showDepositModal, setShowDepositModal] = useState(false);
+  const [selectedScholarshipForDeposit, setSelectedScholarshipForDeposit] = useState(null);
+  const [adminPaymentDetails, setAdminPaymentDetails] = useState([]);
+  const [isRegisteringPayment, setIsRegisteringPayment] = useState(false);
+
+  // Registration Form State
+  const [paymentMethod, setPaymentMethod] = useState('GCash');
+  const [accountName, setAccountName] = useState('');
+  const [accountNumber, setAccountNumber] = useState('');
+  const [paymentVerificationCode, setPaymentVerificationCode] = useState('');
+
+  // Deposit Form State
+  const [depositAmount, setDepositAmount] = useState('');
+  const [verificationCode, setVerificationCode] = useState('');
+  const [processingDeposit, setProcessingDeposit] = useState(false);
+  const [selectedAdminPayment, setSelectedAdminPayment] = useState('');
+  const [togglingId, setTogglingId] = useState(null);
+
+  // Feedback Modal State
+  const [feedbackModal, setFeedbackModal] = useState({ isOpen: false, type: '', message: '' });
+
   // Form State
   const [formData, setFormData] = useState({
-    name: '', description: '', slots: '', allowanceAmount: '', 
+    name: '', description: '', slots: '', allowanceAmount: '',
     applicationStart: '', applicationEnd: '', minGwa: '', maxIncome: ''
   });
 
@@ -43,6 +65,12 @@ const ManageScholarships = () => {
       }
     };
     init();
+
+    // Load Admin Payment Details from localStorage
+    const savedDetails = localStorage.getItem('admin_payment_methods');
+    if (savedDetails) {
+      setAdminPaymentDetails(JSON.parse(savedDetails));
+    }
   }, []);
 
   const handleChange = (e) => {
@@ -51,7 +79,7 @@ const ManageScholarships = () => {
 
   const resetForm = () => {
     setFormData({
-      name: '', description: '', slots: '', allowanceAmount: '', 
+      name: '', description: '', slots: '', allowanceAmount: '',
       applicationStart: '', applicationEnd: '', minGwa: '', maxIncome: ''
     });
     setEditId(null);
@@ -84,16 +112,27 @@ const ManageScholarships = () => {
       fetchScholarships();
       resetForm();
     } catch (err) {
-      alert(`Failed to ${editId ? 'update' : 'create'} scholarship`);
+      setFeedbackModal({
+        isOpen: true,
+        type: 'error',
+        message: `Failed to ${editId ? 'update' : 'create'} scholarship`
+      });
     }
   };
 
-  const toggleStatus = async (id) => {
+  const handleToggleStatus = async (id) => {
+    setTogglingId(id);
     try {
       await client.put(`/admin/scholarships/${id}/toggle`);
-      fetchScholarships();
+      await fetchScholarships();
     } catch (err) {
-      alert('Failed to update status');
+      setFeedbackModal({
+        isOpen: true,
+        type: 'error',
+        message: 'Failed to update status'
+      });
+    } finally {
+      setTogglingId(null);
     }
   };
 
@@ -103,15 +142,79 @@ const ManageScholarships = () => {
       await client.delete(`/admin/scholarships/${id}`);
       fetchScholarships();
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to delete scholarship');
+      setFeedbackModal({
+        isOpen: true,
+        type: 'error',
+        message: err.response?.data?.message || 'Failed to delete scholarship'
+      });
+    }
+  };
+
+  const openDepositModal = (scholarship) => {
+    setSelectedScholarshipForDeposit(scholarship);
+    setShowDepositModal(true);
+    setDepositAmount(scholarship.allowanceAmount * scholarship.slots);
+    setVerificationCode('');
+    
+    if (adminPaymentDetails.length === 1) {
+      setSelectedAdminPayment(adminPaymentDetails[0].paymentMethod + ' - ' + adminPaymentDetails[0].accountNumber);
+    } else {
+      setSelectedAdminPayment('');
+    }
+    
+    setIsRegisteringPayment(false);
+  };
+
+  const handleSavePaymentDetail = (e) => {
+    e.preventDefault();
+    const newDetail = { paymentMethod, accountName, accountNumber };
+    const updatedDetails = [...adminPaymentDetails, newDetail];
+    setAdminPaymentDetails(updatedDetails);
+    localStorage.setItem('admin_payment_methods', JSON.stringify(updatedDetails));
+    
+    // Clear form
+    setAccountName('');
+    setAccountNumber('');
+    setPaymentVerificationCode('');
+
+    // Switch to deposit view
+    setIsRegisteringPayment(false);
+    setDepositAmount(selectedScholarshipForDeposit.allowanceAmount * selectedScholarshipForDeposit.slots);
+  };
+
+  const handleExecuteDeposit = async (e) => {
+    e.preventDefault();
+    if (!depositAmount || !verificationCode) return;
+
+    setProcessingDeposit(true);
+    try {
+      await client.post(`/admin/scholarships/${selectedScholarshipForDeposit.id}/deposit`, {
+        amount: parseFloat(depositAmount)
+      });
+      setShowDepositModal(false);
+      setFeedbackModal({
+        isOpen: true,
+        type: 'success',
+        message: 'Funds successfully deposited.'
+      });
+      fetchScholarships();
+    } catch (err) {
+      console.error(err);
+      setFeedbackModal({
+        isOpen: true,
+        type: 'error',
+        message: 'Failed to deposit funds.'
+      });
+    } finally {
+      setProcessingDeposit(false);
     }
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-end">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="flex items-center gap-4">
-          <button 
+          <button
             onClick={() => navigate(-1)}
             className="flex items-center justify-center w-12 h-12 bg-accent text-white rounded-xl hover:bg-accent-hover shadow-md transition-all flex-shrink-0"
             title="Go Back"
@@ -123,7 +226,7 @@ const ManageScholarships = () => {
             <p className="text-gray-500 mt-1">Create, update, and monitor available scholarships.</p>
           </div>
         </div>
-        <button 
+        <button
           onClick={() => { resetForm(); setShowModal(true); }}
           className="px-4 py-2 bg-accent text-white rounded-xl font-medium shadow-sm hover:bg-accent-hover transition-colors"
         >
@@ -138,11 +241,11 @@ const ManageScholarships = () => {
           <div className="col-span-full p-8 text-center text-gray-500 bg-white rounded-2xl border border-gray-100">No scholarships found.</div>
         ) : (
           scholarships.map(scholarship => (
-            <div key={scholarship.id} className={`bg-white rounded-2xl shadow-sm border overflow-hidden flex flex-col ${scholarship.isActive ? 'border-gray-200' : 'border-gray-200 opacity-75 grayscale'}`}>
-              <div className="p-6 flex-1">
-                <div className="flex justify-between items-start mb-2">
-                  <h3 className="font-bold text-gray-900 text-lg">{scholarship.name}</h3>
-                  <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${scholarship.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>
+            <div key={scholarship.id} className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden flex flex-col">
+              <div className={`p-6 flex-1 transition-all ${scholarship.isActive ? '' : 'opacity-75 grayscale'}`}>
+                <div className="flex justify-between items-start gap-4 mb-2">
+                  <h3 className="font-bold text-gray-900 text-lg leading-tight line-clamp-2">{scholarship.name}</h3>
+                  <span className={`shrink-0 px-2.5 py-0.5 rounded-full text-xs font-medium ${scholarship.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>
                     {scholarship.isActive ? 'Active' : 'Inactive'}
                   </span>
                 </div>
@@ -151,24 +254,47 @@ const ManageScholarships = () => {
                   <p><strong>Slots:</strong> {scholarship.slots}</p>
                   <p><strong>Allowance:</strong> ₱{scholarship.allowanceAmount.toLocaleString()}</p>
                   <p><strong>Deadline:</strong> {new Date(scholarship.applicationEnd).toLocaleDateString()}</p>
+                  <p><strong>Funding Balance:</strong> ₱{scholarship.fundingBalance?.toLocaleString() || 0}</p>
                 </div>
               </div>
               <div className="bg-gray-50 px-6 py-4 border-t border-gray-100 flex justify-between items-center mt-auto">
-                <button 
-                  onClick={() => toggleStatus(scholarship.id)}
-                  className={`text-sm font-medium px-4 py-2 rounded-lg transition-colors border-2 ${scholarship.isActive ? 'bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200' : 'bg-green-50 text-green-700 border-green-200 hover:bg-green-100'}`}
-                >
-                  {scholarship.isActive ? 'Deactivate' : 'Activate'}
-                </button>
                 <div className="flex gap-2">
-                  <button 
+                  <button
+                    onClick={() => handleToggleStatus(scholarship.id)}
+                    disabled={togglingId === scholarship.id}
+                    className={`text-sm font-medium w-28 py-2 rounded-lg transition-colors border-2 ${
+                      scholarship.isActive 
+                        ? 'bg-gray-100 text-gray-700 border-gray-200 hover:bg-gray-200' 
+                        : 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100'
+                    } disabled:opacity-50`}
+                  >
+                    {togglingId === scholarship.id 
+                      ? 'Loading...' 
+                      : scholarship.isActive ? 'Deactivate' : 'Activate'
+                    }
+                  </button>
+                  {scholarship.fundingBalance > 0 ? (
+                    <div className="text-sm font-medium w-28 py-2 rounded-lg border-2 bg-white text-green-600 border-green-500 flex items-center justify-center cursor-default">
+                      Funded
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => openDepositModal(scholarship)}
+                      className="text-sm font-medium w-28 py-2 rounded-lg transition-colors border-2 bg-accent text-white border-accent hover:bg-accent-hover hover:border-accent-hover"
+                    >
+                      Deposit
+                    </button>
+                  )}
+                </div>
+                <div className="flex gap-2">
+                  <button
                     onClick={() => handleEditClick(scholarship)}
                     className="p-2 rounded-lg bg-gray-50 text-gray-500 hover:bg-gray-100 hover:text-gray-700 transition-colors"
                     title="Edit"
                   >
                     <PencilSimple size={20} weight="bold" />
                   </button>
-                  <button 
+                  <button
                     onClick={() => handleDelete(scholarship.id)}
                     className="p-2 rounded-lg bg-gray-50 text-gray-500 hover:bg-gray-100 hover:text-gray-700 transition-colors"
                     title="Delete"
@@ -182,13 +308,150 @@ const ManageScholarships = () => {
         )}
       </div>
 
-      {/* Modal */}
+      {/* Deposit/Payment Registration Modal */}
+      {showDepositModal && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden">
+            <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-white">
+              <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+                <Wallet className="text-accent" weight="fill" />
+                {isRegisteringPayment ? 'Register Payment Details' : 'Deposit Funds'}
+              </h2>
+              <button onClick={() => setShowDepositModal(false)} className="text-accent hover:text-accent-hover transition-colors">
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+
+            <div className="p-6">
+              {isRegisteringPayment ? (
+                <form onSubmit={handleSavePaymentDetail} className="space-y-4">
+                  <p className="text-sm text-gray-500 mb-4">Please register your payment details to manage external fund deposits.</p>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Payment Method</label>
+                    <select
+                      className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-accent/50 outline-none"
+                      value={paymentMethod}
+                      onChange={(e) => setPaymentMethod(e.target.value)}
+                    >
+                      <option value="GCash">GCash</option>
+                      <option value="Maya">Maya</option>
+                      <option value="BDO">BDO</option>
+                      <option value="BPI">BPI</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Account Name</label>
+                    <input
+                      type="text"
+                      className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-accent/50 outline-none"
+                      value={accountName}
+                      onChange={(e) => setAccountName(e.target.value)}
+                      placeholder="e.g. Juan Dela Cruz"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Account Number</label>
+                    <input
+                      type="text"
+                      className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-accent/50 outline-none"
+                      value={accountNumber}
+                      onChange={(e) => setAccountNumber(e.target.value)}
+                      placeholder="e.g. 09123456789"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Verification Code (Demo)</label>
+                    <input
+                      type="text"
+                      className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-accent/50 outline-none"
+                      value={paymentVerificationCode}
+                      onChange={(e) => setPaymentVerificationCode(e.target.value)}
+                      placeholder="Enter 6-digit code sent to your device"
+                      required
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={!paymentVerificationCode || !accountName || !accountNumber}
+                    className="w-full mt-4 py-2.5 bg-accent text-white font-medium rounded-xl hover:bg-accent-hover transition-colors disabled:opacity-50"
+                  >
+                    Register Details
+                  </button>
+                </form>
+              ) : (
+                <form onSubmit={handleExecuteDeposit} className="space-y-4">
+                  <div className="bg-gray-50 p-4 rounded-xl border border-gray-100 mb-4">
+                    <p className="text-sm text-gray-500 mb-1">Depositing to:</p>
+                    <p className="font-bold text-gray-900">{selectedScholarshipForDeposit?.name}</p>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Amount to Deposit (₱)</label>
+                    <input
+                      type="text"
+                      className="w-full px-4 py-2 border border-gray-200 rounded-xl outline-none font-bold text-lg bg-gray-100 text-gray-600 cursor-not-allowed focus:outline-none pointer-events-none"
+                      value={depositAmount}
+                      disabled
+                    />
+                    <p className="text-xs text-gray-500 mt-1">Fixed at Allowance (₱{selectedScholarshipForDeposit?.allowanceAmount}) x Slots ({selectedScholarshipForDeposit?.slots})</p>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Select Payment Source</label>
+                    <select
+                      className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-accent/50 outline-none disabled:bg-gray-100 disabled:text-gray-400"
+                      value={selectedAdminPayment}
+                      onChange={(e) => setSelectedAdminPayment(e.target.value)}
+                      required
+                      disabled={adminPaymentDetails.length === 0}
+                    >
+                      <option value="" disabled>Select an account</option>
+                      {adminPaymentDetails.map((detail, idx) => (
+                        <option key={idx} value={detail.paymentMethod + ' - ' + detail.accountNumber}>
+                          {detail.paymentMethod} ({detail.accountNumber}) - {detail.accountName}
+                        </option>
+                      ))}
+                    </select>
+                    {adminPaymentDetails.length === 0 && (
+                      <p className="text-xs text-red-500 mt-1">Please register payment details to add an account first.</p>
+                    )}
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Verification Code (Demo)</label>
+                    <input
+                      type="text"
+                      className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-accent/50 outline-none"
+                      value={verificationCode}
+                      onChange={(e) => setVerificationCode(e.target.value)}
+                      placeholder="Enter 6-digit code sent to your device"
+                      required
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={processingDeposit || !depositAmount || !verificationCode || !selectedAdminPayment}
+                    className="w-full mt-4 py-2.5 bg-accent text-white font-medium rounded-xl hover:bg-accent-hover transition-colors disabled:opacity-50"
+                  >
+                    {processingDeposit ? 'Processing...' : 'Confirm Deposit'}
+                  </button>
+                </form>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Main Edit Scholarship Modal */}
       {showModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
             <div className="p-6 border-b border-gray-100 flex justify-between items-center sticky top-0 bg-white">
               <h2 className="text-xl font-bold text-gray-900">{editId ? 'Edit Scholarship' : 'Create New Scholarship'}</h2>
-              <button onClick={() => { setShowModal(false); resetForm(); }} className="text-gray-400 hover:text-gray-600">
+              <button onClick={() => { setShowModal(false); resetForm(); }} className="text-accent hover:text-accent-hover transition-colors">
                 <X className="w-6 h-6" />
               </button>
             </div>
@@ -243,6 +506,36 @@ const ManageScholarships = () => {
           </div>
         </div>
       )}
+      {/* Feedback Modal */}
+      {feedbackModal.isOpen && (
+        <div className="fixed inset-0 bg-gray-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 transition-all">
+          <div className="bg-white rounded-2xl shadow-xl max-w-sm w-full overflow-hidden transform transition-all animate-in fade-in zoom-in duration-200">
+            <div className="p-6 text-center">
+              <div className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 ${
+                feedbackModal.type === 'success' ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600'
+              }`}>
+                {feedbackModal.type === 'success' ? (
+                  <CheckCircle size={32} weight="fill" />
+                ) : (
+                  <X size={32} weight="fill" />
+                )}
+              </div>
+              <h3 className="text-xl font-bold text-gray-900 mb-2">
+                {feedbackModal.type === 'success' ? 'Success' : 'Error'}
+              </h3>
+              <p className="text-gray-600 mb-6 text-lg">{feedbackModal.message}</p>
+              
+              <button 
+                onClick={() => setFeedbackModal({ isOpen: false, type: '', message: '' })}
+                className="w-full py-2.5 bg-gray-100 text-gray-800 font-medium rounded-xl hover:bg-gray-200 transition-colors"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 };

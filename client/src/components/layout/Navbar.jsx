@@ -58,7 +58,19 @@ const Navbar = ({ toggleSidebar, innerRef }) => {
                       </span>
                     )}
                   </Link>
-                  <span className="text-sm text-gray-500 hidden sm:block">{user.email}</span>
+                  <div className="relative group hidden sm:flex items-center justify-center">
+                    <span 
+                      className="flex h-9 w-9 items-center justify-center rounded-full bg-accent/10 text-accent font-bold text-sm uppercase cursor-default transition-colors group-hover:bg-accent/20"
+                    >
+                      {user.email ? user.email.charAt(0) : '?'}
+                    </span>
+                    <div className="absolute top-full mt-2 right-1/2 translate-x-1/2 sm:translate-x-0 sm:right-0 w-max opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                      <div className="bg-gray-800 text-white text-xs font-medium py-1.5 px-3 rounded-md shadow-lg">
+                        {user.email}
+                        <div className="absolute -top-1 right-1/2 translate-x-1/2 sm:translate-x-0 sm:right-4 w-2 h-2 bg-gray-800 rotate-45"></div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
                 <div className="border-l pl-4 border-gray-200 flex items-center">
                   <button

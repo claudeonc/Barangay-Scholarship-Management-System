@@ -42,14 +42,7 @@ const Login = () => {
   };
 
   return (
-    <>
-      {isLoading && (
-        <div className="fixed inset-0 bg-white/80 backdrop-blur-sm z-50 flex flex-col items-center justify-center">
-          <CircleNotch className="w-12 h-12 text-accent animate-spin mb-4" />
-          <p className="text-gray-700 font-medium text-lg">Signing in...</p>
-        </div>
-      )}
-      <div className="flex min-w-[400px] min-h-[calc(100vh-10rem)] items-center justify-center p-4">
+    <div className="flex min-w-[400px] min-h-[calc(100vh-10rem)] items-center justify-center p-4">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl shadow-accent/5 p-8 border border-gray-100">
         <div className="text-center mb-8">
           <h2 className="text-2xl font-bold text-gray-900">Login</h2>
@@ -138,7 +131,6 @@ const Login = () => {
         </p>
       </div>
     </div>
-    </>
   );
 };
 

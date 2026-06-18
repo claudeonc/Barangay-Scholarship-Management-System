@@ -75,7 +75,7 @@ const Notifications = () => {
                 <p className="text-sm text-gray-600">{notif.message}</p>
                 {notif.link && (
                   <Link to={notif.link} className="inline-block mt-3 text-sm text-accent hover:underline font-medium">
-                    View Details &rarr;
+                    View Details
                   </Link>
                 )}
               </div>

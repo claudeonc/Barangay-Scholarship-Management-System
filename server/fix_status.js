@@ -2,23 +2,17 @@ const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 
 async function main() {
-  const apps = await prisma.application.findMany({
-    where: { status: 'APPROVED' },
-    include: { reviews: true }
+  await prisma.notification.deleteMany({});
+  await prisma.disbursement.deleteMany({});
+  await prisma.application.updateMany({
+    where: { status: 'DISBURSED' },
+    data: { status: 'APPROVED' }
   });
-  console.log("Approved applications:");
-  console.log(JSON.stringify(apps, null, 2));
-
-  // If we want to revert them to UNDER_REVIEW
-  for (const app of apps) {
-    if (app.reviews && app.reviews.length > 0) {
-      await prisma.application.update({
-        where: { id: app.id },
-        data: { status: 'UNDER_REVIEW' }
-      });
-      console.log(`Reverted application ${app.id} to UNDER_REVIEW`);
-    }
-  }
+  await prisma.statusHistory.deleteMany({
+    where: { toStatus: 'DISBURSED' }
+  });
+  await prisma.$executeRawUnsafe(`UPDATE "Scholarship" SET "fundingBalance" = 0`);
+  console.log("All notifications, disbursements, and balances cleared!");
 }
 
 main()

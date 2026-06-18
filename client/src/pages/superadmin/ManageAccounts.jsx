@@ -178,14 +178,14 @@ const ManageAccounts = () => {
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr className="border-b border-gray-100 bg-gray-50/50">
-                <th className="text-left px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Name</th>
-                <th className="text-left px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Email</th>
-                <th className="text-center px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Password</th>
-                <th className="text-center px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Role</th>
-                <th className="text-center px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
-                <th className="text-center px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Created</th>
-                <th className="text-center px-6 py-4 text-xs font-semibold text-gray-500 uppercase tracking-wider">Actions</th>
+              <tr className="border-b border-gray-200 bg-gray-100">
+                <th className="text-left px-6 py-4 text-xs font-bold text-gray-700 uppercase tracking-wider">Name</th>
+                <th className="text-left px-6 py-4 text-xs font-bold text-gray-700 uppercase tracking-wider">Email</th>
+                <th className="text-center px-6 py-4 text-xs font-bold text-gray-700 uppercase tracking-wider">Password</th>
+                <th className="text-center px-6 py-4 text-xs font-bold text-gray-700 uppercase tracking-wider">Role</th>
+                <th className="text-center px-6 py-4 text-xs font-bold text-gray-700 uppercase tracking-wider">Status</th>
+                <th className="text-center px-6 py-4 text-xs font-bold text-gray-700 uppercase tracking-wider">Created</th>
+                <th className="text-center px-6 py-4 text-xs font-bold text-gray-700 uppercase tracking-wider">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-50">

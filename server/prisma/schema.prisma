@@ -91,7 +91,10 @@ model ApplicantProfile {
   yearLevel     String?
   course        String?
   gwa           Float?
-  schoolYear    String?
+  // Payment Details (One-time registration)
+  paymentMethod    String?
+  accountName      String?
+  accountNumber    String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -109,6 +112,7 @@ model Scholarship {
   applicationEnd   DateTime
   isActive         Boolean  @default(true)
   isRenewable      Boolean  @default(false)
+  fundingBalance   Float    @default(0)
   createdAt        DateTime @default(now())
 
   criteria      EligibilityCriteria?

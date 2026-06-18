@@ -15,6 +15,7 @@ import Dashboard from '../pages/applicant/Dashboard';
 import ProfileSetup from '../pages/applicant/ProfileSetup';
 import ApplicationList from '../pages/applicant/ApplicationList';
 import ApplicationForm from '../pages/applicant/ApplicationForm';
+import ApplicantDisbursements from '../pages/applicant/Disbursements';
 
 // Reviewer Pages
 import ReviewerDashboard from '../pages/reviewer/ReviewerDashboard';
@@ -63,6 +64,7 @@ const AppRouter = () => {
           <Route path="/applicant/applications/:applicationId/edit" element={<ApplicationForm />} />
           <Route path="/applicant/applications/:id/status" element={<StatusTracker />} />
           <Route path="/applicant/grades" element={<GradeSubmission />} />
+          <Route path="/applicant/disbursements" element={<ApplicantDisbursements />} />
         </Route>
 
         {/* Reviewer Routes */}

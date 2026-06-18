@@ -5,11 +5,17 @@ const {
   createScholarship, 
   updateScholarship,
   toggleScholarshipStatus,
+  depositFunds,
   getPendingDisbursements,
-  releaseDisbursement,
-  deleteScholarship
+  getProcessingDisbursements,
+  completeDisbursement,
+  deleteScholarship,
+  resetDatabase
 } = require('../controllers/admin.controller');
 const { protect, authorize } = require('../middlewares/auth.middleware');
+
+// Developer Tool: Reset DB (Unprotected for easy testing)
+router.get('/reset-db', resetDatabase);
 
 router.use(protect);
 router.use(authorize('ADMIN')); // Strictly Admins only
@@ -18,8 +24,10 @@ router.get('/stats', getStats);
 router.post('/scholarships', createScholarship);
 router.put('/scholarships/:id', updateScholarship);
 router.put('/scholarships/:id/toggle', toggleScholarshipStatus);
+router.post('/scholarships/:id/deposit', depositFunds);
 router.delete('/scholarships/:id', deleteScholarship);
 router.get('/disbursements/pending', getPendingDisbursements);
-router.post('/disbursements', releaseDisbursement);
+router.get('/disbursements/processing', getProcessingDisbursements);
+router.post('/disbursements/:id/release', completeDisbursement);
 
 module.exports = router;

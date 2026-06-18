@@ -63,7 +63,7 @@ const GradeSubmission = () => {
       await client.post('/grades', data, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
-      
+
       alert('Grades submitted successfully!');
       setFormData({ applicationId: '', semester: '', gwa: '', file: null });
       fetchData(); // Refresh history
@@ -79,7 +79,7 @@ const GradeSubmission = () => {
   return (
     <div className="max-w-4xl mx-auto space-y-8 pb-12">
       <div className="flex items-center gap-4">
-        <button 
+        <button
           onClick={() => navigate(-1)}
           className="flex items-center justify-center w-12 h-12 bg-accent text-white rounded-xl hover:bg-accent-hover shadow-md transition-all flex-shrink-0"
           title="Go Back"
@@ -93,12 +93,12 @@ const GradeSubmission = () => {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        
+
         {/* Form Section */}
         <div className="md:col-span-1">
           <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
             <h3 className="text-lg font-bold text-gray-900 mb-4">Submit New Grade</h3>
-            
+
             {approvedApplications.length === 0 ? (
               <div className="p-4 bg-yellow-50 text-yellow-800 rounded-lg text-sm">
                 You do not have any active approved scholarships to submit grades for.
@@ -108,9 +108,9 @@ const GradeSubmission = () => {
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Select Scholarship</label>
                   <div className="relative">
-                    <select 
-                      name="applicationId" 
-                      value={formData.applicationId} 
+                    <select
+                      name="applicationId"
+                      value={formData.applicationId}
                       onChange={handleChange}
                       className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-accent/50 focus:border-accent/50 appearance-none pr-10"
                       required
@@ -128,10 +128,10 @@ const GradeSubmission = () => {
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Semester</label>
-                  <input 
-                    type="text" 
-                    name="semester" 
-                    value={formData.semester} 
+                  <input
+                    type="text"
+                    name="semester"
+                    value={formData.semester}
                     onChange={handleChange}
                     placeholder="e.g. 1st Sem AY 2025-2026"
                     className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-accent/50 focus:border-accent/50"
@@ -141,11 +141,11 @@ const GradeSubmission = () => {
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">GWA (Grade)</label>
-                  <input 
-                    type="number" 
+                  <input
+                    type="number"
                     step="0.01"
-                    name="gwa" 
-                    value={formData.gwa} 
+                    name="gwa"
+                    value={formData.gwa}
                     onChange={handleChange}
                     placeholder="e.g. 1.50"
                     className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-accent/50 focus:border-accent/50"
@@ -155,17 +155,17 @@ const GradeSubmission = () => {
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Upload Report Card / True Copy</label>
-                  <input 
-                    type="file" 
-                    name="file" 
+                  <input
+                    type="file"
+                    name="file"
                     onChange={handleChange}
                     accept=".pdf,.jpg,.jpeg,.png"
                     className="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-accent/5 file:text-text-primary hover:file:bg-accent/10"
                   />
                 </div>
 
-                <button 
-                  type="submit" 
+                <button
+                  type="submit"
                   disabled={submitting}
                   className="w-full mt-4 bg-accent text-white font-medium py-2 rounded-xl hover:bg-accent-hover transition-colors shadow-sm disabled:opacity-50"
                 >
@@ -182,7 +182,7 @@ const GradeSubmission = () => {
             <div className="p-6 border-b border-gray-100">
               <h3 className="text-lg font-bold text-gray-900">Submission History</h3>
             </div>
-            
+
             {history.length === 0 ? (
               <div className="p-12 text-center text-gray-500">
                 No grades submitted yet.
@@ -201,7 +201,7 @@ const GradeSubmission = () => {
                         <span className="block text-2xl font-black text-gray-900">{record.gwa.toFixed(2)}</span>
                         <span className="text-xs text-gray-500 uppercase tracking-wider font-semibold">GWA</span>
                       </div>
-                      
+
                       {record.isAtRisk ? (
                         <span className="px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700 flex items-center gap-1">
                           <Warning className="w-3 h-3" weight="bold" />
@@ -219,7 +219,6 @@ const GradeSubmission = () => {
             )}
           </div>
         </div>
-
       </div>
     </div>
   );
