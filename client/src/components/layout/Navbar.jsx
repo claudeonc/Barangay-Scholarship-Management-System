@@ -36,8 +36,8 @@ const Navbar = ({ toggleSidebar, innerRef }) => {
         <div className="flex justify-between h-16 items-center">
           <div className="flex items-center ml-4 sm:ml-8 lg:ml-12">
             <Link to="/" className="flex items-center gap-2 group">
-              <img src={HouseLogo} alt="Logo" className="w-10 h-10 object-cover rounded-full shadow-sm group-hover:opacity-80 transition-opacity" />
-              <span className="text-2xl font-bold text-[#B07D54] tracking-tight group-hover:opacity-80 transition-opacity">
+              <img src={HouseLogo} alt="Logo" className="w-8 h-8 object-cover rounded-full shadow-sm group-hover:opacity-80 transition-opacity" />
+              <span className="text-xl font-bold text-[#B07D54] tracking-tight group-hover:opacity-80 transition-opacity">
                 628 Village
               </span>
             </Link>

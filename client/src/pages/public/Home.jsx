@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import AnnouncementBanner from '../../components/shared/AnnouncementBanner';
+
 import { useAuth } from '../../context/AuthContext';
 import { MagnifyingGlassIcon as MagnifyingGlass, FileTextIcon as FileText, CheckCircleIcon as CheckCircle } from '@phosphor-icons/react';
 
@@ -48,9 +48,6 @@ const Home = () => {
           )}
         </div>
 
-        <div className="mt-24 w-full max-w-3xl px-4 mx-auto text-left">
-          <AnnouncementBanner />
-        </div>
 
         {/* Minimalist Feature Cards */}
         <div className="mt-16 grid grid-cols-1 md:grid-cols-3 gap-8 w-full max-w-5xl px-4 pb-20">

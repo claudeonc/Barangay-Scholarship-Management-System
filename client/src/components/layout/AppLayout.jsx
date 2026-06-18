@@ -5,6 +5,7 @@ import Sidebar from './Sidebar';
 import heroImage from '../../assets/heroimage.png';
 import { useAuth } from '../../context/AuthContext';
 import { ArrowLeftIcon as ArrowLeft } from '@phosphor-icons/react';
+import client from '../../api/client';
 
 const AppLayout = () => {
   const { user } = useAuth();
@@ -13,6 +14,52 @@ const AppLayout = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const navbarRef = useRef(null);
   const [navbarVisibleHeight, setNavbarVisibleHeight] = useState(64);
+  const [announcements, setAnnouncements] = useState([]);
+  const [currentAnnouncementIndex, setCurrentAnnouncementIndex] = useState(0);
+  const [fade, setFade] = useState(true);
+  const [pillWidth, setPillWidth] = useState(0);
+  const contentRef = useRef(null);
+
+  useEffect(() => {
+    const fetchAnnouncements = async () => {
+      try {
+        const res = await client.get('/announcements');
+        const activeAnnouncements = res.data.filter(a => !a.expiresAt || new Date(a.expiresAt) > new Date());
+        setAnnouncements(activeAnnouncements);
+      } catch (err) {
+        console.error("Failed to fetch announcements", err);
+      }
+    };
+    fetchAnnouncements();
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (contentRef.current) {
+      setPillWidth(contentRef.current.scrollWidth); 
+    }
+  }, [currentAnnouncementIndex, announcements]);
+
+  useEffect(() => {
+    if (announcements.length > 1) {
+      const interval = setInterval(() => {
+        setFade(false); // Fade out content
+        setTimeout(() => {
+          setCurrentAnnouncementIndex(prev => (prev + 1) % announcements.length); // Change text
+          
+          setTimeout(() => {
+            setFade(true); // Fade in content
+          }, 300); // Small delay to let width start animating
+        }, 500); // Wait for fade out
+      }, 5000);
+      return () => clearInterval(interval);
+    }
+  }, [announcements]);
+
+  const getAnnouncementText = () => {
+    if (announcements.length === 0) return "APPLICATIONS OPEN FOR 2026";
+    let text = announcements[currentAnnouncementIndex].message;
+    return text.length > 70 ? text.substring(0, 67) + '...' : text;
+  };
 
   useEffect(() => {
     const handleScroll = () => {
@@ -53,9 +100,19 @@ const AppLayout = () => {
             style={{ backgroundImage: `url(${heroImage})` }}
           >
             {/* Hero Badge */}
-            <div className="mb-8 inline-flex items-center gap-2 px-4 py-2 rounded-full border border-border-light bg-panel shadow-sm">
-              <span className="w-2 h-2 rounded-full bg-accent animate-pulse"></span>
-              <span className="text-sm font-medium text-text-secondary tracking-wide uppercase">Applications Open for 2026</span>
+            <div 
+              className="mb-8 inline-flex items-center justify-center overflow-hidden rounded-full border border-border-light bg-panel shadow-sm transition-all duration-500 ease-in-out"
+              style={{ width: pillWidth ? `${pillWidth}px` : 'auto', height: '38px' }}
+            >
+              <div 
+                ref={contentRef}
+                className={`flex items-center gap-2 px-5 w-max transition-opacity duration-300 ${fade ? 'opacity-100' : 'opacity-0'}`}
+              >
+                <span className="w-2 h-2 rounded-full bg-accent animate-pulse shrink-0"></span>
+                <span className="text-sm font-medium text-text-secondary tracking-wide uppercase whitespace-nowrap">
+                  {getAnnouncementText()}
+                </span>
+              </div>
             </div>
           </div>
         }

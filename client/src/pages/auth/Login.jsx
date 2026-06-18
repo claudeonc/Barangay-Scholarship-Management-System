@@ -72,7 +72,6 @@ const Login = () => {
           <div>
             <div className="flex justify-between items-center mb-1">
               <label className="block text-sm font-medium text-gray-700">Password</label>
-              <Link to="/forgot-password" className="text-xs text-accent hover:text-accent-hover font-medium">Forgot Password?</Link>
             </div>
             <div className="relative">
               <input
@@ -96,17 +95,22 @@ const Login = () => {
               </button>
             </div>
 
-            <div className="flex items-center mt-3 ml-2">
-              <input
-                id="remember-me"
-                type="checkbox"
-                checked={rememberMe}
-                onChange={(e) => setRememberMe(e.target.checked)}
-                className="h-4 w-4 text-accent focus:ring-accent/20 border-gray-300 rounded transition-all cursor-pointer"
-              />
-              <label htmlFor="remember-me" className="ml-2 block text-sm text-gray-700 cursor-pointer">
-                Remember me
-              </label>
+            <div className="flex items-center justify-between mt-3 px-1">
+              <div className="flex items-center">
+                <input
+                  id="remember-me"
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  className="h-4 w-4 text-accent focus:ring-accent/20 border-gray-300 rounded transition-all cursor-pointer"
+                />
+                <label htmlFor="remember-me" className="ml-2 block text-sm text-gray-700 cursor-pointer">
+                  Remember me
+                </label>
+              </div>
+              <Link to="/forgot-password" className="text-xs text-accent hover:text-accent-hover font-medium">
+                Forgot Password?
+              </Link>
             </div>
           </div>
 
