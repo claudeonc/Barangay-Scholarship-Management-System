@@ -190,9 +190,104 @@ const getReviewerStats = async (req, res) => {
   }
 };
 
+// @desc    Get all reviewer activities (evaluations & status changes)
+// @route   GET /api/reviews/activities
+// @access  Private (Reviewer/Admin)
+const getReviewerActivities = async (req, res) => {
+  try {
+    const [reviews, statusHistories] = await Promise.all([
+      prisma.review.findMany({
+        include: {
+          reviewer: {
+            include: { profile: { select: { firstName: true, lastName: true } } }
+          },
+          application: {
+            include: {
+              scholarship: { select: { name: true } },
+              applicant: {
+                include: { profile: { select: { firstName: true, lastName: true } } }
+              }
+            }
+          }
+        }
+      }),
+      prisma.statusHistory.findMany({
+        include: {
+          application: {
+            include: {
+              scholarship: { select: { name: true } },
+              applicant: {
+                include: { profile: { select: { firstName: true, lastName: true } } }
+              }
+            }
+          }
+        }
+      })
+    ]);
+
+    // We need to fetch the profiles of the users who changed the status.
+    // Since StatusHistory only has changedBy (userId), we map them manually.
+    const changerIds = [...new Set(statusHistories.map(h => h.changedBy))];
+    const changers = await prisma.user.findMany({
+      where: { id: { in: changerIds }, role: { in: ['REVIEWER', 'ADMIN', 'SUPER_ADMIN'] } },
+      include: { profile: { select: { firstName: true, lastName: true } } }
+    });
+    
+    // Map changers for quick lookup
+    const changerMap = {};
+    changers.forEach(c => { changerMap[c.id] = c; });
+
+    const activities = [];
+
+    // Map Reviews to Activity
+    reviews.forEach(r => {
+      if (!r.application?.applicant?.profile || !r.reviewer?.profile) return;
+      activities.push({
+        id: `rev_${r.id}`,
+        type: 'EVALUATION',
+        reviewerId: r.reviewerId,
+        reviewerName: `${r.reviewer.profile.lastName}, ${r.reviewer.profile.firstName}`,
+        applicantName: `${r.application.applicant.profile.lastName}, ${r.application.applicant.profile.firstName}`,
+        scholarshipName: r.application.scholarship.name,
+        score: r.totalScore,
+        decision: null,
+        timestamp: r.reviewedAt,
+        applicationId: r.applicationId
+      });
+    });
+
+    // Map StatusHistories to Activity
+    statusHistories.forEach(h => {
+      const changer = changerMap[h.changedBy];
+      if (!changer || !changer.profile || !h.application?.applicant?.profile) return;
+      activities.push({
+        id: `stat_${h.id}`,
+        type: 'DECISION',
+        reviewerId: h.changedBy,
+        reviewerName: `${changer.profile.lastName}, ${changer.profile.firstName}`,
+        applicantName: `${h.application.applicant.profile.lastName}, ${h.application.applicant.profile.firstName}`,
+        scholarshipName: h.application.scholarship.name,
+        score: null,
+        decision: h.toStatus,
+        timestamp: h.changedAt,
+        applicationId: h.applicationId
+      });
+    });
+
+    // Sort by timestamp descending
+    activities.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+    res.status(200).json(activities);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
 module.exports = {
   getReviewQueue,
   submitReview,
   updateApplicationStatus,
-  getReviewerStats
+  getReviewerStats,
+  getReviewerActivities
 };

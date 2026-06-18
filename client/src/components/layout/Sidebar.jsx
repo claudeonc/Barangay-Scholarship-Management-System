@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import { SquaresFourIcon as SquaresFour, UserIcon as User, FileTextIcon as FileText, UploadSimpleIcon as UploadSimple, GraduationCapIcon as GraduationCap, MoneyIcon as Money, WarningIcon as Warning, MegaphoneIcon as Megaphone, ExportIcon as Export, SignOutIcon as SignOut, CircleNotchIcon as CircleNotch, WalletIcon as Wallet } from '@phosphor-icons/react';
+import { SquaresFourIcon as SquaresFour, UserIcon as User, FileTextIcon as FileText, UploadSimpleIcon as UploadSimple, GraduationCapIcon as GraduationCap, MoneyIcon as Money, WarningIcon as Warning, MegaphoneIcon as Megaphone, ExportIcon as Export, SignOutIcon as SignOut, CircleNotchIcon as CircleNotch, WalletIcon as Wallet, ClockIcon as Clock } from '@phosphor-icons/react';
 
 const Sidebar = ({ isOpen, toggleSidebar, navbarVisibleHeight = 64 }) => {
   const { user, logout } = useAuth();
@@ -29,6 +29,7 @@ const Sidebar = ({ isOpen, toggleSidebar, navbarVisibleHeight = 64 }) => {
         return [
           { name: 'Dashboard', path: '/reviewer/dashboard', icon: SquaresFour },
           { name: 'Review Applications', path: '/reviewer/applications', icon: FileText },
+          { name: 'Log Activity', path: '/reviewer/activity', icon: Clock },
         ];
       case 'ADMIN':
         return [

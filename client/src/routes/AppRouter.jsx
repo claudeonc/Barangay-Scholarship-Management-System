@@ -22,6 +22,7 @@ import ReviewerDashboard from '../pages/reviewer/ReviewerDashboard';
 import ReviewApplications from '../pages/reviewer/ReviewApplications';
 import ScholarshipReviewQueue from '../pages/reviewer/ScholarshipReviewQueue';
 import ApplicationReview from '../pages/reviewer/ApplicationReview';
+import LogActivity from '../pages/reviewer/LogActivity';
 
 // Admin Pages
 import AdminDashboard from '../pages/admin/AdminDashboard';
@@ -73,6 +74,7 @@ const AppRouter = () => {
           <Route path="/reviewer/applications" element={<ReviewApplications />} />
           <Route path="/reviewer/applications/scholarship/:scholarshipId" element={<ScholarshipReviewQueue />} />
           <Route path="/reviewer/applications/:applicationId" element={<ApplicationReview />} />
+          <Route path="/reviewer/activity" element={<LogActivity />} />
         </Route>
 
         {/* Admin Routes */}

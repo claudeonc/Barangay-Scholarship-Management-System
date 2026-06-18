@@ -280,8 +280,11 @@ const Disbursements = () => {
                   type="text"
                   className="w-full max-w-xs px-4 py-2.5 border-2 border-red-300 bg-white text-gray-900 rounded-xl focus:outline-none focus:border-red-500 focus:ring-4 focus:ring-red-500/20 font-medium transition-all"
                   value={removeVerificationCode}
-                  onChange={(e) => setRemoveVerificationCode(e.target.value)}
+                  onChange={(e) => setRemoveVerificationCode(e.target.value.replace(/\D/g, ''))}
                   placeholder="Enter 6-digit code"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={6}
                 />
               </div>
               <div className="flex gap-3">
@@ -293,7 +296,7 @@ const Disbursements = () => {
                 </button>
                 <button
                   onClick={confirmRemoveAccount}
-                  disabled={!removeVerificationCode}
+                  disabled={removeVerificationCode.length !== 6}
                   className="px-6 py-2.5 bg-red-700 text-white font-bold rounded-xl hover:bg-red-800 transition-colors disabled:bg-gray-400 disabled:text-white shadow-sm"
                 >
                   Confirm Remove
@@ -339,8 +342,11 @@ const Disbursements = () => {
                       type="text" 
                       className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-accent/50 transition-shadow"
                       value={registerVerificationCode}
-                      onChange={(e) => setRegisterVerificationCode(e.target.value)}
+                      onChange={(e) => setRegisterVerificationCode(e.target.value.replace(/\D/g, ''))}
                       placeholder="Enter 6-digit code"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      maxLength={6}
                       required
                     />
                   </div>
@@ -354,7 +360,7 @@ const Disbursements = () => {
                     </button>
                     <button 
                       type="submit"
-                      disabled={!registerVerificationCode || !newAccountName || !newAccountNumber}
+                      disabled={registerVerificationCode.length !== 6 || !newAccountName || !newAccountNumber}
                       className="px-6 py-2.5 bg-accent text-white font-medium rounded-xl hover:bg-accent-hover transition-colors disabled:opacity-50 shadow-sm"
                     >
                       Save Account
@@ -649,8 +655,11 @@ const Disbursements = () => {
                   type="text" 
                   className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-accent/50 transition-shadow bg-gray-50"
                   value={withdrawVerificationCode}
-                  onChange={(e) => setWithdrawVerificationCode(e.target.value)}
+                  onChange={(e) => setWithdrawVerificationCode(e.target.value.replace(/\D/g, ''))}
                   placeholder="Enter 6-digit code"
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  maxLength={6}
                   required
                 />
               </div>
@@ -664,7 +673,7 @@ const Disbursements = () => {
                 </button>
                 <button
                   onClick={handleWithdraw}
-                  disabled={!selectedWithdrawAccount || processing || !withdrawVerificationCode}
+                  disabled={!selectedWithdrawAccount || processing || withdrawVerificationCode.length !== 6}
                   className="flex-1 py-2.5 bg-accent text-white font-medium rounded-xl hover:bg-accent-hover transition-colors disabled:opacity-50 shadow-sm"
                 >
                   {processing ? 'Withdrawing...' : 'Confirm Withdraw'}

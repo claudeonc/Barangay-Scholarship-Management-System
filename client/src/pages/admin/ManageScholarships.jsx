@@ -368,14 +368,17 @@ const ManageScholarships = () => {
                       type="text"
                       className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-accent/50 outline-none"
                       value={paymentVerificationCode}
-                      onChange={(e) => setPaymentVerificationCode(e.target.value)}
+                      onChange={(e) => setPaymentVerificationCode(e.target.value.replace(/\D/g, ''))}
                       placeholder="Enter 6-digit code sent to your device"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      maxLength={6}
                       required
                     />
                   </div>
                   <button
                     type="submit"
-                    disabled={!paymentVerificationCode || !accountName || !accountNumber}
+                    disabled={paymentVerificationCode.length !== 6 || !accountName || !accountNumber}
                     className="w-full mt-4 py-2.5 bg-accent text-white font-medium rounded-xl hover:bg-accent-hover transition-colors disabled:opacity-50"
                   >
                     Register Details
@@ -426,15 +429,18 @@ const ManageScholarships = () => {
                       type="text"
                       className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-accent/50 outline-none"
                       value={verificationCode}
-                      onChange={(e) => setVerificationCode(e.target.value)}
+                      onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, ''))}
                       placeholder="Enter 6-digit code sent to your device"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      maxLength={6}
                       required
                     />
                   </div>
 
                   <button
                     type="submit"
-                    disabled={processingDeposit || !depositAmount || !verificationCode || !selectedAdminPayment}
+                    disabled={processingDeposit || !depositAmount || verificationCode.length !== 6 || !selectedAdminPayment}
                     className="w-full mt-4 py-2.5 bg-accent text-white font-medium rounded-xl hover:bg-accent-hover transition-colors disabled:opacity-50"
                   >
                     {processingDeposit ? 'Processing...' : 'Confirm Deposit'}

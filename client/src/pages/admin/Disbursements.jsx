@@ -285,8 +285,11 @@ const Disbursements = () => {
                         type="text"
                         className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-accent/50 outline-none"
                         value={verificationCode}
-                        onChange={(e) => setVerificationCode(e.target.value)}
+                        onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, ''))}
                         placeholder="Enter 6-digit code sent to your device"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        maxLength={6}
                         required
                       />
                     </div>
@@ -316,7 +319,7 @@ const Disbursements = () => {
                         </button>
                         <button
                           type="submit"
-                          disabled={processing || !verificationCode || !selectedAdminPayment}
+                          disabled={processing || verificationCode.length !== 6 || !selectedAdminPayment}
                           className="flex-1 py-2.5 bg-accent text-white font-medium rounded-xl hover:bg-accent-hover transition-colors disabled:opacity-50"
                         >
                           {processing ? (modalState.type === 'deposit' ? 'Depositing...' : 'Processing...') : 'Confirm Deposit'}
@@ -393,8 +396,11 @@ const Disbursements = () => {
                       type="text"
                       className="w-full max-w-xs px-4 py-2 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-red-500/50"
                       value={removeVerificationCode}
-                      onChange={(e) => setRemoveVerificationCode(e.target.value)}
+                      onChange={(e) => setRemoveVerificationCode(e.target.value.replace(/\D/g, ''))}
                       placeholder="Enter 6-digit code sent to your device"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      maxLength={6}
                       required
                     />
                   </div>
@@ -407,7 +413,7 @@ const Disbursements = () => {
                     </button>
                     <button
                       onClick={confirmRemovePaymentDetail}
-                      disabled={!removeVerificationCode}
+                      disabled={removeVerificationCode.length !== 6}
                       className="px-5 py-2 bg-red-600 text-white font-medium rounded-xl hover:bg-red-700 transition-colors disabled:opacity-50"
                     >
                       Confirm Remove
@@ -450,15 +456,18 @@ const Disbursements = () => {
                           type="text"
                           className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-accent/50 outline-none transition-shadow"
                           value={paymentVerificationCode}
-                          onChange={(e) => setPaymentVerificationCode(e.target.value)}
+                          onChange={(e) => setPaymentVerificationCode(e.target.value.replace(/\D/g, ''))}
                           placeholder="Enter 6-digit code sent to your device"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          maxLength={6}
                           required
                         />
                       </div>
                       <div className="pt-2">
                         <button
                           type="submit"
-                          disabled={!paymentVerificationCode || !accountName || !accountNumber}
+                          disabled={paymentVerificationCode.length !== 6 || !accountName || !accountNumber}
                           className="px-6 py-2.5 bg-accent text-white font-medium rounded-xl hover:bg-accent-hover transition-colors disabled:opacity-50 shadow-sm"
                         >
                           Save Account
