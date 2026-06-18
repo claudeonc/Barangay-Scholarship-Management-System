@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import client from '../../api/client';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
-import { CheckCircleIcon as CheckCircle, ArrowLeft, CurrencyCircleDollar, Check, XIcon as X, Bank, Wallet, MagnifyingGlass, Trash } from '@phosphor-icons/react';
+import { CheckCircleIcon as CheckCircle, ArrowLeft, CurrencyCircleDollar, Check, XIcon as X, Bank, Wallet, MagnifyingGlass, Trash, FunnelIcon as Funnel } from '@phosphor-icons/react';
 
 const Disbursements = () => {
   const navigate = useNavigate();
@@ -555,61 +555,43 @@ const Disbursements = () => {
       )}
 
       {/* Main Content */}
-      <div className="space-y-4">
-        <div className="space-y-3">
-          {/* Search Bar */}
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-              <MagnifyingGlass className="h-5 w-5 text-gray-400" />
-            </div>
+      {/* Main Content */}
+      <div className="space-y-6">
+        {/* Search & Filter Bar */}
+        <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex flex-col lg:flex-row gap-4">
+          <div className="relative flex-1">
+            <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
             <input
               type="text"
               placeholder="Search applicants by name or email..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="block w-full pl-11 pr-4 py-3 border border-gray-200 rounded-2xl focus:ring-2 focus:ring-accent/50 outline-none transition-colors shadow-sm bg-white"
+              className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-accent/50 transition-shadow text-sm"
             />
           </div>
 
-          <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
-            <div className="flex bg-gray-100/80 p-1.5 rounded-2xl w-full sm:w-auto">
-              <button
-                onClick={() => { setActiveTab('pending'); setFilterStatus('ALL'); }}
-                className={`flex-1 sm:flex-none px-6 py-2.5 text-sm font-medium rounded-xl transition-all duration-200 ${activeTab === 'pending'
-                  ? 'bg-white text-accent shadow-sm'
-                  : 'text-gray-600 hover:text-gray-900 hover:bg-gray-200/50'
-                  }`}
-              >
-                Pre-Release ({filteredApps.length})
-              </button>
-              <button
-                onClick={() => { setActiveTab('processing'); setFilterStatus('ALL'); }}
-                className={`flex-1 sm:flex-none px-6 py-2.5 text-sm font-medium rounded-xl transition-all duration-200 ${activeTab === 'processing'
-                  ? 'bg-white text-accent shadow-sm'
-                  : 'text-gray-600 hover:text-gray-900 hover:bg-gray-200/50'
-                  }`}
-              >
-                Final Release Requests ({filteredProcessing.length})
-              </button>
-            </div>
-
-            <div className="flex gap-3 w-full sm:w-auto">
+          <div className="flex flex-col sm:flex-row gap-4 w-full lg:w-auto">
+            <div className="relative w-full sm:max-w-[250px]">
+              <Funnel className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
               <select
                 value={filterScholarship}
                 onChange={(e) => setFilterScholarship(e.target.value)}
-                className="flex-1 sm:flex-none px-4 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-accent/50 shadow-sm hover:border-gray-300 transition-colors cursor-pointer appearance-none"
+                className="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-accent/50 appearance-none text-sm font-medium text-gray-700 cursor-pointer"
               >
                 <option value="ALL">All Scholarships</option>
                 {scholarships.map(s => (
                   <option key={s.id} value={s.id}>{s.name}</option>
                 ))}
               </select>
+            </div>
 
+            <div className="relative w-full sm:max-w-[250px]">
+              <Funnel className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
               {activeTab === 'pending' ? (
                 <select
                   value={filterStatus}
                   onChange={(e) => setFilterStatus(e.target.value)}
-                  className="flex-1 sm:flex-none px-4 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-accent/50 shadow-sm hover:border-gray-300 transition-colors cursor-pointer appearance-none"
+                  className="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-accent/50 appearance-none text-sm font-medium text-gray-700 cursor-pointer"
                 >
                   <option value="ALL">All Status</option>
                   <option value="PARTIAL">Not Funded (Deposit)</option>
@@ -619,7 +601,7 @@ const Disbursements = () => {
                 <select
                   value={filterStatus}
                   onChange={(e) => setFilterStatus(e.target.value)}
-                  className="flex-1 sm:flex-none px-4 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-accent/50 shadow-sm hover:border-gray-300 transition-colors cursor-pointer appearance-none"
+                  className="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-accent/50 appearance-none text-sm font-medium text-gray-700 cursor-pointer"
                 >
                   <option value="ALL">All Status</option>
                   <option value="PENDING">Pending</option>
@@ -627,6 +609,32 @@ const Disbursements = () => {
                 </select>
               )}
             </div>
+          </div>
+        </div>
+
+        {/* Tab & List Wrapper */}
+        <div className="flex flex-col gap-4">
+          {/* Tabs */}
+          <div className="flex justify-start">
+          <div className="flex bg-gray-100/80 p-1.5 rounded-2xl w-full sm:w-auto">
+            <button
+              onClick={() => { setActiveTab('pending'); setFilterStatus('ALL'); }}
+              className={`flex-1 sm:flex-none px-6 py-2.5 text-sm font-medium rounded-xl transition-all duration-200 ${activeTab === 'pending'
+                ? 'bg-white text-accent shadow-sm'
+                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-200/50'
+                }`}
+            >
+              Pre-Release ({filteredApps.length})
+            </button>
+            <button
+              onClick={() => { setActiveTab('processing'); setFilterStatus('ALL'); }}
+              className={`flex-1 sm:flex-none px-6 py-2.5 text-sm font-medium rounded-xl transition-all duration-200 ${activeTab === 'processing'
+                ? 'bg-white text-accent shadow-sm'
+                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-200/50'
+                }`}
+            >
+              Final Release Requests ({filteredProcessing.length})
+            </button>
           </div>
         </div>
 
@@ -763,6 +771,7 @@ const Disbursements = () => {
               </div>
             )
           )}
+        </div>
         </div>
       </div>
     </div>

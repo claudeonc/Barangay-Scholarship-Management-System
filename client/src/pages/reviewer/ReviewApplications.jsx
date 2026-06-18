@@ -1,13 +1,14 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import client from '../../api/client';
-import { ArrowLeftIcon as ArrowLeft, MagnifyingGlassIcon as MagnifyingGlass } from '@phosphor-icons/react';
+import { ArrowLeftIcon as ArrowLeft, MagnifyingGlassIcon as MagnifyingGlass, FunnelIcon as Funnel } from '@phosphor-icons/react';
 
 const ReviewApplications = () => {
   const navigate = useNavigate();
   const [queue, setQueue] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [sortFilter, setSortFilter] = useState('ALL');
 
   useEffect(() => {
     const fetchQueue = async () => {
@@ -45,23 +46,43 @@ const ReviewApplications = () => {
     return Array.from(map.values());
   }, [queue]);
 
-  // Filter scholarships by search query
+  // Filter scholarships by search query and apply sorting
   const filteredGroups = useMemo(() => {
-    if (!searchQuery.trim()) return scholarshipGroups;
-    const q = searchQuery.toLowerCase();
-    return scholarshipGroups.filter(s =>
-      s.name.toLowerCase().includes(q) ||
-      (s.description && s.description.toLowerCase().includes(q))
-    );
-  }, [scholarshipGroups, searchQuery]);
+    let result = [...scholarshipGroups];
+    
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      result = result.filter(s =>
+        s.name.toLowerCase().includes(q) ||
+        (s.description && s.description.toLowerCase().includes(q))
+      );
+    }
+    
+    // Apply sorting
+    if (sortFilter === 'EXPIRING_SOON') {
+      result.sort((a, b) => {
+        if (!a.deadline) return 1;
+        if (!b.deadline) return -1;
+        return new Date(a.deadline) - new Date(b.deadline);
+      });
+    } else if (sortFilter === 'HIGHEST_PENDING') {
+      result.sort((a, b) => b.totalPending - a.totalPending);
+    } else if (sortFilter === 'HIGHEST_IN_REVIEW') {
+      result.sort((a, b) => b.inReview - a.inReview);
+    } else if (sortFilter === 'HIGHEST_NEW') {
+      result.sort((a, b) => b.newSubmissions - a.newSubmissions);
+    } else if (sortFilter === 'OLDEST') {
+      result.sort((a, b) => {
+        if (!a.createdAt) return 1;
+        if (!b.createdAt) return -1;
+        return new Date(a.createdAt) - new Date(b.createdAt);
+      });
+    }
+    
+    return result;
+  }, [scholarshipGroups, searchQuery, sortFilter]);
 
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center h-64">
-        <p className="text-gray-500 font-medium">Getting the Application data...</p>
-      </div>
-    );
-  }
+
 
   return (
     <div className="py-4 space-y-6">
@@ -80,22 +101,43 @@ const ReviewApplications = () => {
         </div>
       </div>
 
-      {/* Search Filter */}
-      <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4">
-        <div className="relative">
+      {/* Search & Filter Bar */}
+      <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex flex-col sm:flex-row gap-4">
+        <div className="relative flex-1">
           <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search scholarships by name or description..."
-            className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-accent/50 focus:border-accent/50 text-sm"
+            className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-accent/50 transition-shadow text-sm"
           />
+        </div>
+        
+        {/* Sort Filter */}
+        <div className="relative min-w-[200px]">
+          <Funnel className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+          <select 
+            className="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-accent/50 appearance-none text-sm font-medium text-gray-700 cursor-pointer"
+            value={sortFilter}
+            onChange={(e) => setSortFilter(e.target.value)}
+          >
+            <option value="ALL">Sort By: Default</option>
+            <option value="EXPIRING_SOON">Expiring Soon</option>
+            <option value="HIGHEST_PENDING">Highest Pending</option>
+            <option value="HIGHEST_IN_REVIEW">Highest In Review</option>
+            <option value="HIGHEST_NEW">Highest New Submissions</option>
+            <option value="OLDEST">Oldest First</option>
+          </select>
         </div>
       </div>
 
       {/* Results */}
-      {filteredGroups.length === 0 ? (
+      {loading ? (
+        <div className="flex justify-center items-center h-64 bg-white rounded-2xl border border-gray-100 shadow-sm">
+          <p className="text-gray-500 font-medium">Getting the Application data...</p>
+        </div>
+      ) : filteredGroups.length === 0 ? (
         <div className="text-center py-20 bg-white rounded-2xl border border-gray-100 shadow-sm">
           <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />

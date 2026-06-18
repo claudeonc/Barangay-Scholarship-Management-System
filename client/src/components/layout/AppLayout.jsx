@@ -35,7 +35,7 @@ const AppLayout = () => {
 
   useEffect(() => {
     if (contentRef.current) {
-      setPillWidth(contentRef.current.scrollWidth); 
+      setPillWidth(contentRef.current.scrollWidth);
     }
   }, [currentAnnouncementIndex, announcements]);
 
@@ -45,7 +45,7 @@ const AppLayout = () => {
         setFade(false); // Fade out content
         setTimeout(() => {
           setCurrentAnnouncementIndex(prev => (prev + 1) % announcements.length); // Change text
-          
+
           setTimeout(() => {
             setFade(true); // Fade in content
           }, 300); // Small delay to let width start animating
@@ -100,11 +100,11 @@ const AppLayout = () => {
             style={{ backgroundImage: `url(${heroImage})` }}
           >
             {/* Hero Badge */}
-            <div 
+            <div
               className="mb-8 inline-flex items-center justify-center overflow-hidden rounded-full border border-border-light bg-panel shadow-sm transition-all duration-500 ease-in-out"
               style={{ width: pillWidth ? `${pillWidth}px` : 'auto', height: '38px' }}
             >
-              <div 
+              <div
                 ref={contentRef}
                 className={`flex items-center gap-2 px-5 w-max transition-opacity duration-300 ${fade ? 'opacity-100' : 'opacity-0'}`}
               >

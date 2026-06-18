@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import client from '../../api/client';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
-import { ArrowLeftIcon as ArrowLeft, CaretDownIcon as CaretDown, MagnifyingGlassIcon as MagnifyingGlass, PlusIcon as Plus, EyeIcon as Eye, EyeSlashIcon as EyeSlash, PencilSimpleIcon as PencilSimple, TrashIcon as Trash, ToggleLeftIcon as ToggleLeft, ToggleRightIcon as ToggleRight, XIcon as X, WarningCircleIcon as WarningCircle } from '@phosphor-icons/react';
+import { ArrowLeftIcon as ArrowLeft, CaretDownIcon as CaretDown, MagnifyingGlassIcon as MagnifyingGlass, PlusIcon as Plus, EyeIcon as Eye, EyeSlashIcon as EyeSlash, PencilSimpleIcon as PencilSimple, TrashIcon as Trash, ToggleLeftIcon as ToggleLeft, ToggleRightIcon as ToggleRight, XIcon as X, WarningCircleIcon as WarningCircle, FunnelIcon as Funnel } from '@phosphor-icons/react';
 
 const ManageAccounts = () => {
   const navigate = useNavigate();
@@ -160,7 +160,7 @@ const ManageAccounts = () => {
     }
   };
 
-  if (loading) return <LoadingSpinner text="Loading accounts..." />;
+  // if (loading) return <LoadingSpinner text="Loading accounts..." />;
 
   return (
     <div className="max-w-6xl mx-auto pb-12">
@@ -186,35 +186,38 @@ const ManageAccounts = () => {
       </div>
 
       {/* Search & Filter Bar */}
-      <div className="flex flex-col sm:flex-row gap-4 mb-6">
-        <form onSubmit={handleSearch} className="flex-1 relative">
+      <div className="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex flex-col sm:flex-row gap-4 mb-6">
+        <form onSubmit={handleSearch} className="relative flex-1">
+          <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by name or email..."
-            className="w-full px-4 py-2.5 pl-11 rounded-xl border border-gray-200 focus:border-accent/50 outline-none"
+            className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-accent/50 transition-shadow text-sm"
           />
-          <MagnifyingGlass className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
         </form>
-        <div className="relative">
+        <div className="relative min-w-[200px]">
+          <Funnel className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
           <select
             value={roleFilter}
             onChange={(e) => { setRoleFilter(e.target.value); setLoading(true); }}
-            className="px-4 py-2.5 pr-10 rounded-xl border border-gray-200 focus:border-accent/50 outline-none appearance-none bg-white min-w-[180px]"
+            className="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-accent/50 appearance-none text-sm font-medium text-gray-700 cursor-pointer"
           >
             <option value="">All Roles</option>
             <option value="APPLICANT">Applicants</option>
             <option value="REVIEWER">Reviewers</option>
             <option value="ADMIN">Administrators</option>
           </select>
-          <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
-            <CaretDown weight="bold" />
-          </div>
         </div>
       </div>
 
       {/* Accounts Table */}
+      {loading ? (
+        <div className="py-20 flex justify-center">
+          <LoadingSpinner text="Loading accounts..." />
+        </div>
+      ) : (
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
@@ -307,6 +310,7 @@ const ManageAccounts = () => {
           </table>
         </div>
       </div>
+      )}
 
       {/* Create Account Modal */}
       {showCreateModal && (

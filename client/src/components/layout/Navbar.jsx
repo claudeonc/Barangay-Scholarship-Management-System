@@ -60,7 +60,7 @@ const Navbar = ({ toggleSidebar, innerRef }) => {
                   </Link>
                   <div className="relative group hidden sm:flex items-center justify-center">
                     <span 
-                      className="flex h-9 w-9 items-center justify-center rounded-full bg-accent/10 text-accent font-bold text-sm uppercase cursor-default transition-colors group-hover:bg-accent/20"
+                      className="flex h-9 w-9 items-center justify-center rounded-full border border-gray-500-2 bg-accent/10 text-accent font-bold text-sm uppercase cursor-default transition-colors group-hover:bg-accent/20"
                     >
                       {user.email ? user.email.charAt(0) : '?'}
                     </span>
