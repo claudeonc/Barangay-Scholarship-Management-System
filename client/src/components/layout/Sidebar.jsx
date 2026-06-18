@@ -39,11 +39,13 @@ const Sidebar = ({ isOpen, toggleSidebar, navbarVisibleHeight = 64 }) => {
           { name: 'At-Risk Scholars', path: '/admin/grades/at-risk', icon: Warning },
           { name: 'Announcements', path: '/admin/announcements', icon: Megaphone },
           { name: 'Export Data', path: '/admin/export', icon: Export },
+          { name: 'Log Activity', path: '/admin/activity', icon: Clock },
         ];
       case 'SUPER_ADMIN':
         return [
           { name: 'Dashboard', path: '/superadmin/dashboard', icon: SquaresFour },
           { name: 'Manage Accounts', path: '/superadmin/accounts', icon: User },
+          { name: 'Log Activity', path: '/superadmin/activity', icon: Clock },
         ];
       default:
         return [];

@@ -62,6 +62,8 @@ model User {
   applications  Application[]
   reviews       Review[]
   notifications Notification[]
+  performedActivities SystemActivity[] @relation("ActivityPerformer")
+  targetedActivities  SystemActivity[] @relation("ActivityTarget")
 }
 
 model ApplicantProfile {
@@ -282,4 +284,17 @@ model Notification {
   isRead    Boolean  @default(false)
   link      String? // Deep link to relevant page (e.g. "/applicant/applications/5")
   createdAt DateTime @default(now())
+}
+
+// ─── SYSTEM LOGS ─────────────────────────────────────────────────────────────
+
+model SystemActivity {
+  id           Int      @id @default(autoincrement())
+  userId       Int      // The user performing the action (Super Admin)
+  user         User     @relation("ActivityPerformer", fields: [userId], references: [id], onDelete: Cascade)
+  targetUserId Int?     // The user being modified (optional)
+  targetUser   User?    @relation("ActivityTarget", fields: [targetUserId], references: [id], onDelete: SetNull)
+  action       String   // e.g., "PASSWORD_CHANGED", "ROLE_CHANGED", "ACCOUNT_DEACTIVATED"
+  details      String?  
+  createdAt    DateTime @default(now())
 }

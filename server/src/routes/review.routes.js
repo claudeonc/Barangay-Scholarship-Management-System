@@ -10,10 +10,13 @@ const {
 const { protect, authorize } = require('../middlewares/auth.middleware');
 
 router.use(protect);
+
+// Allow Super Admin just for activities
+router.get('/activities', authorize('REVIEWER', 'ADMIN', 'SUPER_ADMIN'), getReviewerActivities);
+
 router.use(authorize('REVIEWER', 'ADMIN')); // Only Reviewers and Admins
 
 router.get('/stats', getReviewerStats);
-router.get('/activities', getReviewerActivities);
 router.get('/queue', getReviewQueue);
 router.post('/:applicationId', submitReview);
 router.put('/:applicationId/status', updateApplicationStatus);

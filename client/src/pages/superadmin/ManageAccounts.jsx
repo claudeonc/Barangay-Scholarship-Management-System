@@ -16,6 +16,9 @@ const ManageAccounts = () => {
   const [editingUser, setEditingUser] = useState(null);
   const [visiblePasswords, setVisiblePasswords] = useState({});
   const [error, setError] = useState('');
+  const [togglingId, setTogglingId] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [createForm, setCreateForm] = useState({
     firstName: '', lastName: '', email: '', password: '', role: 'REVIEWER'
   });
@@ -47,39 +50,48 @@ const ManageAccounts = () => {
   const handleCreate = async (e) => {
     e.preventDefault();
     setError('');
+    setIsSubmitting(true);
     try {
       await client.post('/superadmin/users', createForm);
       setShowCreateModal(false);
       setCreateForm({ firstName: '', lastName: '', email: '', password: '', role: 'REVIEWER' });
-      setLoading(true);
-      fetchUsers();
+      await fetchUsers();
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to create account');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
   const handleToggleActive = async (userId) => {
+    setTogglingId(userId);
     try {
-      await client.put(`/superadmin/users/${userId}/toggle`);
-      fetchUsers();
+      const res = await client.put(`/superadmin/users/${userId}/toggle`);
+      setUsers(prev => prev.map(u => u.id === userId ? { ...u, isActive: res.data.isActive } : u));
     } catch (err) {
       alert(err.response?.data?.message || 'Failed to toggle status');
+    } finally {
+      setTogglingId(null);
     }
   };
 
   const handleDelete = async (userId, email) => {
     if (!window.confirm(`Are you sure you want to permanently delete "${email}"? This cannot be undone.`)) return;
+    setDeletingId(userId);
     try {
       await client.delete(`/superadmin/users/${userId}`);
-      fetchUsers();
+      setUsers(prev => prev.filter(u => u.id !== userId));
     } catch (err) {
       alert(err.response?.data?.message || 'Failed to delete user');
+    } finally {
+      setDeletingId(null);
     }
   };
 
   const handleEditSave = async (e) => {
     e.preventDefault();
     setError('');
+    setIsSubmitting(true);
     try {
       const updateData = {};
       if (editingUser.newEmail) updateData.email = editingUser.newEmail;
@@ -89,9 +101,11 @@ const ManageAccounts = () => {
       await client.put(`/superadmin/users/${editingUser.id}`, updateData);
       setShowEditModal(false);
       setEditingUser(null);
-      fetchUsers();
+      await fetchUsers();
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to update user');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -211,16 +225,19 @@ const ManageAccounts = () => {
                   <td className="px-6 py-4">
                     <button
                       onClick={() => handleToggleActive(user.id)}
-                      className="flex items-center justify-center mx-auto gap-1.5 cursor-pointer group"
+                      disabled={togglingId === user.id}
+                      className="flex items-center justify-center mx-auto gap-1.5 cursor-pointer group disabled:opacity-50"
                       title={user.isActive ? 'Click to deactivate' : 'Click to activate'}
                     >
-                      {user.isActive ? (
+                      {togglingId === user.id ? (
+                        <div className="w-7 h-7 border-2 border-gray-400 border-t-transparent rounded-full animate-spin"></div>
+                      ) : user.isActive ? (
                         <ToggleRight size={28} weight="fill" className="text-green-500 group-hover:text-green-600 transition-colors" />
                       ) : (
                         <ToggleLeft size={28} weight="fill" className="text-gray-300 group-hover:text-gray-400 transition-colors" />
                       )}
-                      <span className={`text-xs font-medium ${user.isActive ? 'text-green-600' : 'text-gray-400'}`}>
-                        {user.isActive ? 'Active' : 'Inactive'}
+                      <span className={`text-xs font-medium ${togglingId === user.id ? 'text-gray-500' : user.isActive ? 'text-green-600' : 'text-gray-400'}`}>
+                        {togglingId === user.id ? 'Processing...' : user.isActive ? 'Active' : 'Inactive'}
                       </span>
                     </button>
                   </td>
@@ -245,10 +262,11 @@ const ManageAccounts = () => {
                       </button>
                       <button
                         onClick={() => handleDelete(user.id, user.email)}
-                        className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                        disabled={deletingId === user.id}
+                        className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50 flex items-center justify-center"
                         title="Delete"
                       >
-                        <Trash size={18} />
+                        {deletingId === user.id ? <div className="w-[18px] h-[18px] border-2 border-red-500 border-t-transparent rounded-full animate-spin"></div> : <Trash size={18} />}
                       </button>
                     </div>
                   </td>
@@ -279,7 +297,7 @@ const ManageAccounts = () => {
               </div>
             )}
 
-            <form onSubmit={handleCreate} className="space-y-4">
+            <form onSubmit={handleCreate} className={`space-y-4 transition-all ${isSubmitting ? 'opacity-80 pointer-events-none' : ''}`}>
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">First Name</label>
@@ -309,8 +327,8 @@ const ManageAccounts = () => {
                 <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
                 <input type="text" value={createForm.password} onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })} className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" required />
               </div>
-              <button type="submit" className="w-full py-3 bg-accent text-white rounded-xl font-semibold hover:bg-accent-hover shadow-sm transition-colors mt-2">
-                Create Account
+              <button type="submit" disabled={isSubmitting} className="w-full py-3 bg-accent text-white rounded-xl font-semibold hover:bg-accent-hover shadow-sm transition-colors mt-2 disabled:opacity-70 flex items-center justify-center gap-2">
+                {isSubmitting ? <><div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div> Creating...</> : 'Create Account'}
               </button>
             </form>
           </div>
@@ -332,7 +350,7 @@ const ManageAccounts = () => {
               </div>
             )}
 
-            <form onSubmit={handleEditSave} className="space-y-4">
+            <form onSubmit={handleEditSave} className={`space-y-4 transition-all ${isSubmitting ? 'opacity-80 pointer-events-none' : ''}`}>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
                 <input type="email" value={editingUser.newEmail} onChange={(e) => setEditingUser({ ...editingUser, newEmail: e.target.value })} className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" />
@@ -352,8 +370,8 @@ const ManageAccounts = () => {
                 <label className="block text-sm font-medium text-gray-700 mb-1">New Password <span className="text-gray-400 font-normal">(leave blank to keep current)</span></label>
                 <input type="text" value={editingUser.newPassword} onChange={(e) => setEditingUser({ ...editingUser, newPassword: e.target.value })} placeholder="Enter new password..." className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" />
               </div>
-              <button type="submit" className="w-full py-3 bg-accent text-white rounded-xl font-semibold hover:bg-accent-hover shadow-sm transition-colors mt-2">
-                Save Changes
+              <button type="submit" disabled={isSubmitting} className="w-full py-3 bg-accent text-white rounded-xl font-semibold hover:bg-accent-hover shadow-sm transition-colors mt-2 disabled:opacity-70 flex items-center justify-center gap-2">
+                {isSubmitting ? <><div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div> Saving...</> : 'Save Changes'}
               </button>
             </form>
           </div>

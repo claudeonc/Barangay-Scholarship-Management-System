@@ -22,7 +22,6 @@ import ReviewerDashboard from '../pages/reviewer/ReviewerDashboard';
 import ReviewApplications from '../pages/reviewer/ReviewApplications';
 import ScholarshipReviewQueue from '../pages/reviewer/ScholarshipReviewQueue';
 import ApplicationReview from '../pages/reviewer/ApplicationReview';
-import LogActivity from '../pages/reviewer/LogActivity';
 
 // Admin Pages
 import AdminDashboard from '../pages/admin/AdminDashboard';
@@ -41,6 +40,7 @@ import Notifications from '../pages/shared/Notifications';
 import StatusTracker from '../pages/applicant/StatusTracker';
 import GradeSubmission from '../pages/applicant/GradeSubmission';
 import RenewalForm from '../pages/applicant/RenewalForm';
+import LogActivity from '../pages/shared/LogActivity';
 
 import PrivateRoute from './PrivateRoute';
 
@@ -85,12 +85,14 @@ const AppRouter = () => {
           <Route path="/admin/grades/at-risk" element={<AcademicMonitoring />} />
           <Route path="/admin/announcements" element={<Announcements />} />
           <Route path="/admin/export" element={<ExportData />} />
+          <Route path="/admin/activity" element={<LogActivity />} />
         </Route>
 
         {/* Super Admin Routes */}
         <Route element={<PrivateRoute allowedRoles={['SUPER_ADMIN']} />}>
           <Route path="/superadmin/dashboard" element={<SuperAdminDashboard />} />
           <Route path="/superadmin/accounts" element={<ManageAccounts />} />
+          <Route path="/superadmin/activity" element={<LogActivity />} />
         </Route>
 
         {/* Shared Authenticated Routes */}

@@ -118,6 +118,19 @@ const createUser = async (req, res) => {
       }
     });
 
+    try {
+      await prisma.systemActivity.create({
+        data: {
+          userId: req.user.id,
+          targetUserId: user.id,
+          action: 'ACCOUNT_CREATED',
+          details: `Created new account with role ${role}`
+        }
+      });
+    } catch (logErr) {
+      console.warn('Could not log system activity:', logErr.code);
+    }
+
     res.status(201).json(user);
   } catch (error) {
     console.error(error);
@@ -164,6 +177,27 @@ const updateUser = async (req, res) => {
       }
     });
 
+    // Log the update
+    const actions = [];
+    if (password) actions.push('Password Changed');
+    if (role && role !== user.role) actions.push(`Role changed to ${role}`);
+    if (email && email !== user.email) actions.push('Email Updated');
+    
+    if (actions.length > 0) {
+      try {
+        await prisma.systemActivity.create({
+          data: {
+            userId: req.user.id,
+            targetUserId: id,
+            action: 'ACCOUNT_UPDATED',
+            details: actions.join(', ')
+          }
+        });
+      } catch (logErr) {
+        console.warn('Could not log system activity:', logErr.code);
+      }
+    }
+
     res.status(200).json(updated);
   } catch (error) {
     console.error(error);
@@ -198,6 +232,19 @@ const toggleUserActive = async (req, res) => {
       }
     });
 
+    try {
+      await prisma.systemActivity.create({
+        data: {
+          userId: req.user.id,
+          targetUserId: id,
+          action: updated.isActive ? 'ACCOUNT_ACTIVATED' : 'ACCOUNT_DEACTIVATED',
+          details: `Account was ${updated.isActive ? 'activated' : 'deactivated'}`
+        }
+      });
+    } catch (logErr) {
+      console.warn('Could not log system activity:', logErr.code);
+    }
+
     res.status(200).json(updated);
   } catch (error) {
     console.error(error);
@@ -231,7 +278,28 @@ const deleteUser = async (req, res) => {
     await prisma.disbursement.deleteMany({ where: { application: { applicantId: id } } });
 
     await prisma.application.deleteMany({ where: { applicantId: id } });
-    await prisma.user.delete({ where: { id } });
+    try {
+      await prisma.user.delete({ where: { id } });
+    } catch (err) {
+      if (err.code === 'P2025') {
+        // User was already deleted (e.g. concurrent request from double-click)
+        return res.status(200).json({ message: 'User deleted successfully' });
+      }
+      throw err;
+    }
+
+    try {
+      await prisma.systemActivity.create({
+        data: {
+          userId: req.user.id,
+          targetUserId: null,
+          action: 'ACCOUNT_DELETED',
+          details: `Deleted account for user ID ${id} (${user.email})`
+        }
+      });
+    } catch (logErr) {
+      console.warn('Could not log system activity:', logErr.code);
+    }
 
     res.status(200).json({ message: 'User deleted successfully' });
   } catch (error) {

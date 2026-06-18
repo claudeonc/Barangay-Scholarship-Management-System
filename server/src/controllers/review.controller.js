@@ -225,6 +225,19 @@ const getReviewerActivities = async (req, res) => {
       })
     ]);
 
+    // Fetch system activities separately - gracefully handle if table doesn't exist yet
+    let systemActivities = [];
+    try {
+      systemActivities = await prisma.systemActivity.findMany({
+        include: {
+          user: { include: { profile: { select: { firstName: true, lastName: true } } } },
+          targetUser: { include: { profile: { select: { firstName: true, lastName: true } } } }
+        }
+      });
+    } catch (err) {
+      console.warn('SystemActivity table not available yet. Run "prisma db push" to create it.', err.code);
+    }
+
     // We need to fetch the profiles of the users who changed the status.
     // Since StatusHistory only has changedBy (userId), we map them manually.
     const changerIds = [...new Set(statusHistories.map(h => h.changedBy))];
@@ -271,6 +284,22 @@ const getReviewerActivities = async (req, res) => {
         decision: h.toStatus,
         timestamp: h.changedAt,
         applicationId: h.applicationId
+      });
+    });
+
+    // Map SystemActivities to Activity
+    systemActivities.forEach(act => {
+      activities.push({
+        id: `sys_${act.id}`,
+        type: 'ACCOUNT_UPDATE',
+        reviewerId: act.userId,
+        reviewerName: act.user?.profile ? `${act.user.profile.lastName}, ${act.user.profile.firstName}` : 'Unknown Admin',
+        applicantName: act.targetUser?.profile ? `${act.targetUser.profile.lastName}, ${act.targetUser.profile.firstName}` : 'System',
+        scholarshipName: 'Account Management',
+        score: null,
+        decision: act.action,
+        timestamp: act.createdAt,
+        applicationId: null
       });
     });
 
