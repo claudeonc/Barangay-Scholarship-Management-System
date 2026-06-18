@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import client from '../../api/client';
+import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import { ArrowLeftIcon as ArrowLeft, XIcon as X, Trash, PencilSimple, Wallet, CheckCircle } from '@phosphor-icons/react';
 
 const ManageScholarships = () => {
@@ -236,7 +237,7 @@ const ManageScholarships = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
         {loading ? (
-          <div className="col-span-full p-8 text-center text-gray-500">Loading...</div>
+          <div className="col-span-full"><LoadingSpinner text="Loading..." /></div>
         ) : scholarships.length === 0 ? (
           <div className="col-span-full p-8 text-center text-gray-500 bg-white rounded-2xl border border-gray-100">No scholarships found.</div>
         ) : (

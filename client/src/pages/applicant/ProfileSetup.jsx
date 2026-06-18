@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import client from '../../api/client';
 import { ArrowLeftIcon as ArrowLeft, CaretDownIcon as CaretDown } from '@phosphor-icons/react';
 import { PROGRAM_LIST } from '../../constants/programs';
@@ -165,7 +166,7 @@ const ProfileSetup = () => {
     }
   };
 
-  if (fetching) return <div className="p-8 text-center">Loading profile...</div>;
+  if (fetching) return <LoadingSpinner text="Loading profile..." />;
 
   return (
     <div className="max-w-3xl mx-auto pb-12">

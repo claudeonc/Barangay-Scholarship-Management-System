@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import client from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 
@@ -105,11 +106,7 @@ const ScholarshipPortal = () => {
   }, [user]);
 
   if (loading) {
-    return (
-      <div className="flex justify-center items-center h-64">
-        <p className="text-gray-500 font-medium">Getting Scholarship data...</p>
-      </div>
-    );
+    return <LoadingSpinner text="Loading scholarships..." />;
   }
 
   return (

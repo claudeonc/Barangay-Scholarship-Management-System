@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import client from '../../api/client';
 import { 
   ClockIcon as Clock, 
@@ -30,7 +31,7 @@ const ReviewerDashboard = () => {
     fetchStats();
   }, []);
 
-  if (loading) return <div className="p-8 text-center text-gray-500">Loading dashboard...</div>;
+  if (loading) return <LoadingSpinner text="Loading dashboard..." />;
 
   const getRecommendationBadge = (action) => {
     switch (action) {

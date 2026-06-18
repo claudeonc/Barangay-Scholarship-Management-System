@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import client from '../../api/client';
 import { UsersIcon as Users, UserCircleIcon as UserCircle, ShieldCheckIcon as ShieldCheck, GearIcon as Gear } from '@phosphor-icons/react';
 
@@ -21,7 +22,7 @@ const SuperAdminDashboard = () => {
     fetchStats();
   }, []);
 
-  if (loading) return <div className="p-8 text-center text-gray-500">Loading dashboard...</div>;
+  if (loading) return <LoadingSpinner text="Loading dashboard..." />;
 
   return (
     <div className="space-y-8">

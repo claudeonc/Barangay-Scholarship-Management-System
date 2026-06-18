@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import client from '../../api/client';
+import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import { CheckIcon as Check, ArrowLeft } from '@phosphor-icons/react';
 
 const AcademicMonitoring = () => {
@@ -63,7 +64,7 @@ const AcademicMonitoring = () => {
         </div>
 
         {loading ? (
-          <div className="p-8 text-center text-gray-500">Loading flagged records...</div>
+          <LoadingSpinner text="Loading flagged records..." />
         ) : atRiskScholars.length === 0 ? (
           <div className="p-12 text-center">
             <div className="w-16 h-16 bg-green-50 text-green-500 rounded-full flex items-center justify-center mx-auto mb-4">

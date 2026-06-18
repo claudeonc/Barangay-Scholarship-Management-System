@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
+import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import { Link } from 'react-router-dom';
 import client from '../../api/client';
 import AnnouncementBanner from '../../components/shared/AnnouncementBanner';
@@ -91,7 +92,7 @@ const Dashboard = () => {
           </Link>
         </div>
         {loading ? (
-          <div className="p-8 text-center text-gray-500">Loading your applications...</div>
+          <LoadingSpinner text="Loading your applications..." />
         ) : recentApps.length === 0 ? (
           <div className="p-8 text-center text-gray-500">
             You haven't applied to any scholarships yet.

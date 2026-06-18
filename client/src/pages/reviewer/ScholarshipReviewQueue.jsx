@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
+import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import client from '../../api/client';
 import { 
   MagnifyingGlassIcon as MagnifyingGlass, 
@@ -172,9 +173,7 @@ const ScholarshipReviewQueue = () => {
 
       {/* Results */}
       {loading ? (
-        <div className="bg-white shadow-sm border border-gray-100 rounded-2xl p-8 text-center text-gray-500">
-          Loading applications...
-        </div>
+        <LoadingSpinner text="Loading applications..." />
       ) : filteredApplications.length === 0 ? (
         <div className="bg-white shadow-sm border border-gray-100 rounded-2xl p-12 text-center">
           <div className="w-16 h-16 bg-gray-50 text-gray-400 rounded-full flex items-center justify-center mx-auto mb-4">

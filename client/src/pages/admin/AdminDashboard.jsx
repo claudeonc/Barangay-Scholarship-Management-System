@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import client from '../../api/client';
+import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import { UsersIcon as Users, FileTextIcon as FileText, CheckCircleIcon as CheckCircle, GraduationCapIcon as GraduationCap } from '@phosphor-icons/react';
 
 const AdminDashboard = () => {
@@ -21,7 +22,7 @@ const AdminDashboard = () => {
     fetchStats();
   }, []);
 
-  if (loading) return <div className="p-8 text-center text-gray-500">Loading dashboard...</div>;
+  if (loading) return <LoadingSpinner text="Loading dashboard..." />;
 
   return (
     <div className="space-y-8">

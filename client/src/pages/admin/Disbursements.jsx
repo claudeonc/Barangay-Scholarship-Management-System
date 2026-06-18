@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import client from '../../api/client';
+import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import { CheckCircleIcon as CheckCircle, ArrowLeft, CurrencyCircleDollar, Check, XIcon as X, Bank, Wallet, MagnifyingGlass, Trash } from '@phosphor-icons/react';
 
 const Disbursements = () => {
@@ -368,7 +369,7 @@ const Disbursements = () => {
       {/* Payment Details Modal */}
       {showPaymentModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg overflow-hidden">
+          <div className="bg-white rounded-2xl shadow-xl w-full max-w-4xl overflow-hidden">
             <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-white">
               <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
                 <Bank className="text-accent" weight="fill" />
@@ -415,9 +416,9 @@ const Disbursements = () => {
                 </div>
               </div>
             ) : (
-              <div className="p-4 sm:p-6">
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
-                  <div className="md:col-span-7">
+              <div className="p-6 sm:p-8">
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 items-start">
+                  <div className="md:col-span-7 border border-gray-200 shadow-sm rounded-2xl p-6 sm:p-8 bg-gray-50/30">
                     <form onSubmit={handleSavePaymentDetail} className="space-y-4">
                       <h3 className="text-lg font-bold text-gray-900 mb-4">Register {paymentMethod} Details</h3>
                       
@@ -486,23 +487,21 @@ const Disbursements = () => {
                               !isRegistered ? 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm' : ''
                             }`}
                           >
-                            <div className="relative">
-                              <img 
-                                src={
-                                  method === 'GCash' ? '/logos/gcash.png' :
-                                  method === 'Maya' ? '/logos/maya.png' :
-                                  method === 'BDO' ? '/logos/bdo.png' :
-                                  method === 'BPI' ? '/logos/bpi.png' : ''
-                                }
-                                alt={`${method} logo`}
-                                className={`w-14 h-14 object-contain drop-shadow-sm ${isRegistered ? 'grayscale opacity-50' : ''}`}
-                              />
-                              {isSelected && !isRegistered && (
-                                <div className="absolute -top-2 -right-3 w-6 h-6 rounded-full bg-accent flex items-center justify-center shadow-sm text-white animate-in zoom-in duration-200">
-                                  <Check size={14} weight="bold" />
-                                </div>
-                              )}
-                            </div>
+                            {isSelected && !isRegistered && (
+                              <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-accent flex items-center justify-center shadow-sm text-white animate-in zoom-in duration-200">
+                                <Check size={14} weight="bold" />
+                              </div>
+                            )}
+                            <img 
+                              src={
+                                method === 'GCash' ? '/logos/gcash.png' :
+                                method === 'Maya' ? '/logos/maya.png' :
+                                method === 'BDO' ? '/logos/bdo.png' :
+                                method === 'BPI' ? '/logos/bpi.png' : ''
+                              }
+                              alt={`${method} logo`}
+                              className={`w-14 h-14 object-contain drop-shadow-sm ${isRegistered ? 'grayscale opacity-50' : ''}`}
+                            />
                             <span className={`font-bold tracking-wide ${isSelected && !isRegistered ? 'text-accent' : isRegistered ? 'text-gray-500' : 'text-gray-700'}`}>
                               {method}
                             </span>
@@ -613,7 +612,7 @@ const Disbursements = () => {
 
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
           {loading ? (
-            <div className="p-8 text-center text-gray-500">Loading data...</div>
+            <LoadingSpinner text="Loading data..." />
           ) : activeTab === 'pending' ? (
             filteredApps.length === 0 ? (
               <div className="p-12 text-center">

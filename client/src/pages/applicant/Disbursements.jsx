@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import client from '../../api/client';
+import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import { CurrencyCircleDollar, ArrowLeft, Bank, Wallet, ExclamationMark, CheckCircle, Check, Trash, Plus, X, ShieldCheck, Hourglass, ArrowsClockwise } from '@phosphor-icons/react';
 
 const Disbursements = () => {
@@ -31,6 +33,7 @@ const Disbursements = () => {
   // Withdraw modal
   const [withdrawModal, setWithdrawModal] = useState({ isOpen: false, disbId: null, amount: 0, scholarshipName: '' });
   const [selectedWithdrawAccount, setSelectedWithdrawAccount] = useState('');
+  const [withdrawVerificationCode, setWithdrawVerificationCode] = useState('');
 
   // Modal State
   const [modalState, setModalState] = useState({
@@ -163,6 +166,7 @@ const Disbursements = () => {
     .then(() => {
       setWithdrawModal({ isOpen: false, disbId: null, amount: 0, scholarshipName: '' });
       setSelectedWithdrawAccount('');
+      setWithdrawVerificationCode('');
       showAlert('Withdrawal requested successfully!');
       fetchData();
     })
@@ -172,14 +176,7 @@ const Disbursements = () => {
     .finally(() => setProcessing(false));
   };
 
-  if (loading) return (
-    <div className="flex items-center justify-center min-h-[60vh]">
-      <div className="text-center">
-        <div className="w-12 h-12 border-4 border-accent/30 border-t-accent rounded-full animate-spin mx-auto mb-4"></div>
-        <p className="text-gray-500 font-medium">Loading your disbursements...</p>
-      </div>
-    </div>
-  );
+  if (loading) return <LoadingSpinner text="Loading your disbursements..." />;
 
   const pendingDisbursements = disbursements.filter(d => d.disbursementStatus === 'PENDING');
   const processingDisbursements = disbursements.filter(d => d.disbursementStatus === 'PROCESSING');
@@ -309,8 +306,8 @@ const Disbursements = () => {
         {/* Register New Account Form */}
         {showRegisterForm && accountToRemove === null && (
           <div className="p-6 sm:p-8">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-              <div className="lg:col-span-7">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+              <div className="lg:col-span-7 border border-gray-200 shadow-sm rounded-2xl p-6 sm:p-8 bg-gray-50/30">
                 <form onSubmit={handleRegisterAccount} className="space-y-5">
                   <h3 className="text-lg font-bold text-gray-900">Register {newPaymentMethod} Account</h3>
                   
@@ -376,32 +373,30 @@ const Disbursements = () => {
                       <div 
                         key={method}
                         onClick={() => setNewPaymentMethod(method)}
-                        className={`p-4 rounded-xl flex flex-col items-center justify-center gap-3 transition-all duration-200 cursor-pointer border-2 aspect-[4/3] ${
+                        className={`relative p-4 rounded-xl flex flex-col items-center justify-center gap-3 transition-all duration-200 cursor-pointer border-2 aspect-[4/3] ${
                           isSelected ? 'border-accent bg-accent/5 ring-4 ring-accent/10' : 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm'
                         }`}
                       >
-                        <div className="relative">
-                          <img 
-                            src={
-                              method === 'GCash' ? '/logos/gcash.png' :
-                              method === 'Maya' ? '/logos/maya.png' :
-                              method === 'BDO' ? '/logos/bdo.png' :
-                              method === 'BPI' ? '/logos/bpi.png' : ''
-                            }
-                            alt={`${method} logo`}
-                            className={`object-contain drop-shadow-sm ${
-                              method === 'GCash' ? 'w-12 h-12' :
-                              method === 'BDO' ? 'w-[60px] h-14' :
-                              method === 'BPI' ? 'w-[110px] h-14 scale-125' :
-                              'w-[80px] h-14'
-                            }`}
-                          />
-                          {isSelected && (
-                            <div className="absolute -top-2 -right-3 w-6 h-6 rounded-full bg-accent flex items-center justify-center shadow-sm text-white animate-in zoom-in duration-200">
-                              <Check size={14} weight="bold" />
-                            </div>
-                          )}
-                        </div>
+                        {isSelected && (
+                          <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-accent flex items-center justify-center shadow-sm text-white animate-in zoom-in duration-200">
+                            <Check size={14} weight="bold" />
+                          </div>
+                        )}
+                        <img 
+                          src={
+                            method === 'GCash' ? '/logos/gcash.png' :
+                            method === 'Maya' ? '/logos/maya.png' :
+                            method === 'BDO' ? '/logos/bdo.png' :
+                            method === 'BPI' ? '/logos/bpi.png' : ''
+                          }
+                          alt={`${method} logo`}
+                          className={`object-contain drop-shadow-sm ${
+                            method === 'GCash' ? 'w-12 h-12' :
+                            method === 'BDO' ? 'w-[60px] h-14' :
+                            method === 'BPI' ? 'w-[110px] h-14 scale-125' :
+                            'w-[80px] h-14'
+                          }`}
+                        />
                         <span className={`font-bold tracking-wide ${isSelected ? 'text-accent' : 'text-gray-700'}`}>{method}</span>
                       </div>
                     );
@@ -554,11 +549,8 @@ const Disbursements = () => {
                               return;
                             }
                             setWithdrawModal({ isOpen: true, disbId: disb.id, amount: disb.amount, scholarshipName: disb.scholarship.name });
-                            if (savedAccounts.length === 1) {
-                              setSelectedWithdrawAccount(savedAccounts[0].id.toString());
-                            } else {
-                              setSelectedWithdrawAccount('');
-                            }
+                            const defaultAcc = savedAccounts[defaultAccountIdx] || savedAccounts[0];
+                            setSelectedWithdrawAccount(defaultAcc.id.toString());
                           }}
                           disabled={processing || savedAccounts.length === 0}
                           className="px-5 py-2 bg-accent text-white text-sm font-medium rounded-xl hover:bg-accent-hover transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
@@ -605,17 +597,14 @@ const Disbursements = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-gray-800 mb-3">Select Payment Account</label>
+                <label className="block text-sm font-bold text-gray-800 mb-3">Receiving Payment Account</label>
                 <div className="space-y-3">
-                  {savedAccounts.map((account) => {
-                    const isSelected = selectedWithdrawAccount === account.id.toString();
+                  {(() => {
+                    const account = savedAccounts[defaultAccountIdx] || savedAccounts[0];
+                    if (!account) return null;
                     return (
                       <div
-                        key={account.id}
-                        onClick={() => setSelectedWithdrawAccount(account.id.toString())}
-                        className={`p-3.5 rounded-xl relative overflow-hidden transition-all duration-300 cursor-pointer shadow-sm border-2 ${
-                          isSelected ? 'border-black' : 'border-transparent'
-                        } ${
+                        className={`p-3.5 rounded-xl relative overflow-hidden transition-all duration-300 shadow-sm border-2 border-black ${
                           account.paymentMethod === 'GCash' ? 'bg-[#007DFE] text-[#0A2757]' :
                           account.paymentMethod === 'Maya' ? 'bg-[#112432] text-white' :
                           account.paymentMethod === 'BDO' ? 'bg-[#043673] text-white' :
@@ -639,36 +628,46 @@ const Disbursements = () => {
                               <p className={`text-xs tracking-wider font-semibold uppercase mt-0.5 ${account.paymentMethod === 'GCash' ? 'text-[#0A2757]' : 'text-white'}`}>{account.accountName} · <span className={`font-bold tracking-widest ${account.paymentMethod === 'GCash' ? 'text-[#0A2757]' : 'text-white'}`}>{account.accountNumber}</span></p>
                             </div>
                           </div>
-                          {isSelected && (
-                            <div className="w-6 h-6 rounded-full bg-white flex items-center justify-center shadow-sm animate-in zoom-in duration-200">
-                              <Check size={14} weight="bold" className={
-                                account.paymentMethod === 'GCash' ? 'text-[#007DFE]' :
-                                account.paymentMethod === 'Maya' ? 'text-[#112432]' :
-                                account.paymentMethod === 'BDO' ? 'text-[#043673]' :
-                                account.paymentMethod === 'BPI' ? 'text-[#B11116]' : ''
-                              } />
-                            </div>
-                          )}
+                          <div className="w-6 h-6 rounded-full bg-white flex items-center justify-center shadow-sm">
+                            <Check size={14} weight="bold" className={
+                              account.paymentMethod === 'GCash' ? 'text-[#007DFE]' :
+                              account.paymentMethod === 'Maya' ? 'text-[#112432]' :
+                              account.paymentMethod === 'BDO' ? 'text-[#043673]' :
+                              account.paymentMethod === 'BPI' ? 'text-[#B11116]' : ''
+                            } />
+                          </div>
                         </div>
                       </div>
                     );
-                  })}
+                  })()}
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-bold text-gray-800 mb-2">Verification Code (Demo)</label>
+                <input 
+                  type="text" 
+                  className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-accent/50 transition-shadow bg-gray-50"
+                  value={withdrawVerificationCode}
+                  onChange={(e) => setWithdrawVerificationCode(e.target.value)}
+                  placeholder="Enter 6-digit code"
+                  required
+                />
               </div>
 
               <div className="flex gap-3 pt-2">
                 <button
-                  onClick={() => { setWithdrawModal({ isOpen: false, disbId: null, amount: 0, scholarshipName: '' }); setSelectedWithdrawAccount(''); }}
+                  onClick={() => { setWithdrawModal({ isOpen: false, disbId: null, amount: 0, scholarshipName: '' }); setSelectedWithdrawAccount(''); setWithdrawVerificationCode(''); }}
                   className="flex-1 py-2.5 text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors font-medium"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleWithdraw}
-                  disabled={!selectedWithdrawAccount || processing}
+                  disabled={!selectedWithdrawAccount || processing || !withdrawVerificationCode}
                   className="flex-1 py-2.5 bg-accent text-white font-medium rounded-xl hover:bg-accent-hover transition-colors disabled:opacity-50 shadow-sm"
                 >
-                  {processing ? 'Processing...' : 'Confirm Withdraw'}
+                  {processing ? 'Withdrawing...' : 'Confirm Withdraw'}
                 </button>
               </div>
             </div>

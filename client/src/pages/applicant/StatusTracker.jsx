@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
+import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import client from '../../api/client';
 import { CheckIcon as Check, ArrowLeftIcon as ArrowLeft } from '@phosphor-icons/react';
 
@@ -40,7 +41,7 @@ const StatusTracker = () => {
     { key: 'DISBURSED', label: 'Funds Disbursed' }
   ];
 
-  if (loading) return <div className="p-8 text-center text-gray-500">Loading tracker...</div>;
+  if (loading) return <LoadingSpinner text="Loading tracker..." />;
   if (!application) return <div className="p-8 text-center text-red-500">Application not found</div>;
 
   const currentStatusIndex = STAGES.findIndex(s => 

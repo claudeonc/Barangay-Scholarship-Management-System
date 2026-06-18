@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { ArrowLeft } from '@phosphor-icons/react';
 import { useNavigate, Link } from 'react-router-dom';
 import client from '../../api/client';
+import LoadingSpinner from '../../components/shared/LoadingSpinner';
 
 const Notifications = () => {
   const navigate = useNavigate();
@@ -34,7 +35,7 @@ const Notifications = () => {
     }
   };
 
-  if (loading) return <div className="p-8 text-center text-gray-500">Loading notifications...</div>;
+  if (loading) return <LoadingSpinner text="Loading notifications..." />;
 
   return (
     <div className="max-w-3xl mx-auto pb-12">

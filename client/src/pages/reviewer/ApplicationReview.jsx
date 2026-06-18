@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import client from '../../api/client';
 import { 
   FileTextIcon as FileText, 
@@ -132,7 +133,7 @@ const ApplicationReview = () => {
     }
   };
 
-  if (loading) return <div className="p-8 text-center">Loading application data...</div>;
+  if (loading) return <LoadingSpinner text="Loading application data..." />;
   if (!application) return null;
 
   const { profile } = application.applicant;

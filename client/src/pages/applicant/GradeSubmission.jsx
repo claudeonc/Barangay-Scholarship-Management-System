@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import client from '../../api/client';
 import { WarningIcon as Warning, ArrowLeftIcon as ArrowLeft, CaretDownIcon as CaretDown } from '@phosphor-icons/react';
 
@@ -74,7 +75,7 @@ const GradeSubmission = () => {
     }
   };
 
-  if (loading) return <div className="p-8 text-center text-gray-500">Loading grade data...</div>;
+  if (loading) return <LoadingSpinner text="Loading grade data..." />;
 
   return (
     <div className="max-w-4xl mx-auto space-y-8 pb-12">

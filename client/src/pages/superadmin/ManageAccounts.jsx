@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import client from '../../api/client';
+import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import { ArrowLeftIcon as ArrowLeft, CaretDownIcon as CaretDown, MagnifyingGlassIcon as MagnifyingGlass, PlusIcon as Plus, EyeIcon as Eye, EyeSlashIcon as EyeSlash, PencilSimpleIcon as PencilSimple, TrashIcon as Trash, ToggleLeftIcon as ToggleLeft, ToggleRightIcon as ToggleRight, XIcon as X, WarningCircleIcon as WarningCircle } from '@phosphor-icons/react';
 
 const ManageAccounts = () => {
@@ -119,7 +120,7 @@ const ManageAccounts = () => {
     }
   };
 
-  if (loading) return <div className="p-8 text-center text-gray-500">Loading accounts...</div>;
+  if (loading) return <LoadingSpinner text="Loading accounts..." />;
 
   return (
     <div className="max-w-6xl mx-auto pb-12">

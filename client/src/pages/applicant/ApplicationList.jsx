@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import { ArrowLeftIcon as ArrowLeft } from '@phosphor-icons/react';
 import client from '../../api/client';
 import { FileTextIcon as FileText } from '@phosphor-icons/react';
@@ -41,7 +42,7 @@ const ApplicationList = () => {
     }
   };
 
-  if (loading) return <div className="p-8 text-center text-gray-500">Loading your applications...</div>;
+  if (loading) return <LoadingSpinner text="Loading your applications..." />;
 
   return (
     <div className="max-w-4xl mx-auto pb-12">
