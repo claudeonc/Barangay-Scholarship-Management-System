@@ -135,6 +135,7 @@ const GradeSubmission = () => {
                     value={formData.semester}
                     onChange={handleChange}
                     placeholder="e.g. 1st Sem AY 2025-2026"
+                    maxLength="50"
                     className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-accent/50 focus:border-accent/50"
                     required
                   />
@@ -145,9 +146,12 @@ const GradeSubmission = () => {
                   <input
                     type="number"
                     step="0.01"
+                    min="1.00"
+                    max="5.00"
                     name="gwa"
                     value={formData.gwa}
                     onChange={handleChange}
+                    onKeyDown={(e) => { if (['e', 'E', '+', '-'].includes(e.key)) e.preventDefault(); }}
                     placeholder="e.g. 1.50"
                     className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-accent/50 focus:border-accent/50"
                     required

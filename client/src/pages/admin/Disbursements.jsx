@@ -313,14 +313,14 @@ const Disbursements = () => {
                           type="button"
                           onClick={closeModal}
                           disabled={processing}
-                          className="flex-1 py-2.5 text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors font-medium disabled:opacity-50"
+                          className="flex-1 py-2.5 text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors font-medium disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed"
                         >
                           Cancel
                         </button>
                         <button
                           type="submit"
                           disabled={processing || verificationCode.length !== 6 || !selectedAdminPayment}
-                          className="flex-1 py-2.5 bg-accent text-white font-medium rounded-xl hover:bg-accent-hover transition-colors disabled:opacity-50"
+                          className="flex-1 py-2.5 bg-accent text-white font-medium rounded-xl hover:bg-accent-hover transition-colors disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed"
                         >
                           {processing ? (modalState.type === 'deposit' ? 'Depositing...' : 'Processing...') : 'Confirm Deposit'}
                         </button>
@@ -342,14 +342,14 @@ const Disbursements = () => {
                       <button
                         onClick={closeModal}
                         disabled={processing}
-                        className="px-5 py-2.5 text-gray-600 hover:bg-gray-100 rounded-xl transition-colors font-medium disabled:opacity-50"
+                        className="px-5 py-2.5 text-gray-600 hover:bg-gray-100 rounded-xl transition-colors font-medium disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed"
                       >
                         Cancel
                       </button>
                       <button
                         onClick={executeAction}
                         disabled={processing}
-                        className="px-5 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-xl transition-colors font-medium flex items-center gap-2 disabled:opacity-50"
+                        className="px-5 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-xl transition-colors font-medium flex items-center gap-2 disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed"
                       >
                         {processing ? 'Processing...' : 'Confirm'}
                       </button>
@@ -414,7 +414,7 @@ const Disbursements = () => {
                     <button
                       onClick={confirmRemovePaymentDetail}
                       disabled={removeVerificationCode.length !== 6}
-                      className="px-5 py-2 bg-red-600 text-white font-medium rounded-xl hover:bg-red-700 transition-colors disabled:opacity-50"
+                      className="px-5 py-2 bg-red-600 text-white font-medium rounded-xl hover:bg-red-700 transition-colors disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed"
                     >
                       Confirm Remove
                     </button>
@@ -427,15 +427,18 @@ const Disbursements = () => {
                   <div className="md:col-span-7 border border-gray-200 shadow-sm rounded-2xl p-6 sm:p-8 bg-gray-50/30">
                     <form onSubmit={handleSavePaymentDetail} className="space-y-4">
                       <h3 className="text-lg font-bold text-gray-900 mb-4">Register {paymentMethod} Details</h3>
-                      
+
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-1">Account Name</label>
                         <input
                           type="text"
-                          className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-accent/50 outline-none transition-shadow"
+                          className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-accent/50 outline-none"
                           value={accountName}
-                          onChange={(e) => setAccountName(e.target.value)}
+                          onChange={(e) => setAccountName(e.target.value.replace(/[^a-zA-Z\s.\-']/g, ''))}
                           placeholder="e.g. Juan Dela Cruz"
+                          maxLength={100}
+                          pattern="^[a-zA-Z\s\.\-']+$"
+                          title="Only letters, spaces, dots, and dashes are allowed"
                           required
                         />
                       </div>
@@ -443,10 +446,14 @@ const Disbursements = () => {
                         <label className="block text-sm font-medium text-gray-700 mb-1">Account Number</label>
                         <input
                           type="text"
-                          className="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:ring-2 focus:ring-accent/50 outline-none transition-shadow"
+                          className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-accent/50 outline-none"
                           value={accountNumber}
-                          onChange={(e) => setAccountNumber(e.target.value)}
+                          onChange={(e) => setAccountNumber(e.target.value.replace(/\D/g, '').slice(0, 11))}
                           placeholder="e.g. 09123456789"
+                          inputMode="numeric"
+                          pattern="[0-9]{11}"
+                          maxLength={11}
+                          title="Please enter exactly 11 digits"
                           required
                         />
                       </div>
@@ -468,7 +475,7 @@ const Disbursements = () => {
                         <button
                           type="submit"
                           disabled={paymentVerificationCode.length !== 6 || !accountName || !accountNumber}
-                          className="px-6 py-2.5 bg-accent text-white font-medium rounded-xl hover:bg-accent-hover transition-colors disabled:opacity-50 shadow-sm"
+                          className="px-6 py-2.5 bg-accent text-white font-medium rounded-xl hover:bg-accent-hover transition-colors disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed shadow-sm"
                         >
                           Save Account
                         </button>
@@ -484,49 +491,55 @@ const Disbursements = () => {
                         const savedDetail = adminPaymentDetails.find(d => d.paymentMethod === method);
                         const isRegistered = !!savedDetail;
                         return (
-                          <div 
+                          <div
                             key={method}
                             onClick={() => {
                               if (!isRegistered) setPaymentMethod(method);
                             }}
-                            className={`p-4 rounded-xl flex flex-col items-center justify-center gap-3 transition-all duration-200 border-2 aspect-[4/3] relative ${
-                              isRegistered ? 'cursor-not-allowed opacity-60 bg-gray-50 border-gray-200' : 'cursor-pointer'
-                            } ${
-                              isSelected && !isRegistered ? 'border-accent bg-accent/5 ring-4 ring-accent/10' : 
-                              !isRegistered ? 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm' : ''
-                            }`}
+                            className={`group p-4 rounded-xl flex flex-col items-center justify-center gap-3 transition-all duration-200 border-2 aspect-[4/3] relative overflow-hidden ${isRegistered ? 'cursor-pointer border-green-500 bg-green-50/30 hover:border-red-500 hover:bg-red-50/30' : 'cursor-pointer'
+                              } ${isSelected && !isRegistered ? 'border-accent bg-accent/5 ring-4 ring-accent/10' :
+                                !isRegistered ? 'border-gray-200 bg-white hover:border-gray-300 hover:shadow-sm' : ''
+                              }`}
                           >
                             {isSelected && !isRegistered && (
                               <div className="absolute top-2 right-2 w-6 h-6 rounded-full bg-accent flex items-center justify-center shadow-sm text-white animate-in zoom-in duration-200">
                                 <Check size={14} weight="bold" />
                               </div>
                             )}
-                            <img 
+                            <img
                               src={
                                 method === 'GCash' ? '/logos/gcash.png' :
-                                method === 'Maya' ? '/logos/maya.png' :
-                                method === 'BDO' ? '/logos/bdo.png' :
-                                method === 'BPI' ? '/logos/bpi.png' : ''
+                                  method === 'Maya' ? '/logos/maya.png' :
+                                    method === 'BDO' ? '/logos/bdo.png' :
+                                      method === 'BPI' ? '/logos/bpi.png' : ''
                               }
                               alt={`${method} logo`}
-                              className={`w-14 h-14 object-contain drop-shadow-sm ${isRegistered ? 'grayscale opacity-50' : ''}`}
+                              className="w-14 h-14 object-contain drop-shadow-sm"
                             />
                             <span className={`font-bold tracking-wide ${isSelected && !isRegistered ? 'text-accent' : isRegistered ? 'text-gray-500' : 'text-gray-700'}`}>
                               {method}
                             </span>
-                            
+
                             {isRegistered && (
-                              <div className="absolute inset-0 bg-white/40 flex flex-col items-center justify-center backdrop-blur-[1px] rounded-xl z-10 opacity-0 hover:opacity-100 transition-opacity">
-                                <span className="text-xs font-bold px-2.5 py-1 bg-green-100 text-green-700 rounded-full mb-2 shadow-sm">Active</span>
-                                <button 
-                                  onClick={(e) => { 
-                                    e.stopPropagation(); 
-                                    setAccountToRemove(adminPaymentDetails.indexOf(savedDetail)); 
-                                  }} 
-                                  className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 border border-red-100 shadow-sm transition-colors"
+                              <div className="absolute inset-0 rounded-xl z-10 flex flex-col items-center justify-center group-hover:backdrop-blur-[2px] group-hover:bg-white/60 transition-all duration-300">
+                                {/* Not Hovering State */}
+                                <div className="absolute top-2 right-2 opacity-100 group-hover:opacity-0 transition-opacity duration-300 pointer-events-none">
+                                  <span className="text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 bg-green-100 text-green-700 border border-green-200 rounded-full shadow-sm">
+                                    Active
+                                  </span>
+                                </div>
+                                {/* Hovering State */}
+                                <div
+                                  className="absolute inset-0 flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 cursor-pointer"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setAccountToRemove(adminPaymentDetails.indexOf(savedDetail));
+                                  }}
                                 >
-                                  Remove
-                                </button>
+                                  <div className="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center shadow-sm hover:bg-red-200 hover:scale-110 transition-transform">
+                                    <Trash size={24} weight="fill" />
+                                  </div>
+                                </div>
                               </div>
                             )}
                           </div>
@@ -560,63 +573,61 @@ const Disbursements = () => {
 
           <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
             <div className="flex bg-gray-100/80 p-1.5 rounded-2xl w-full sm:w-auto">
-            <button
-              onClick={() => { setActiveTab('pending'); setFilterStatus('ALL'); }}
-              className={`flex-1 sm:flex-none px-6 py-2.5 text-sm font-medium rounded-xl transition-all duration-200 ${
-                activeTab === 'pending' 
-                  ? 'bg-white text-accent shadow-sm' 
+              <button
+                onClick={() => { setActiveTab('pending'); setFilterStatus('ALL'); }}
+                className={`flex-1 sm:flex-none px-6 py-2.5 text-sm font-medium rounded-xl transition-all duration-200 ${activeTab === 'pending'
+                  ? 'bg-white text-accent shadow-sm'
                   : 'text-gray-600 hover:text-gray-900 hover:bg-gray-200/50'
-              }`}
-            >
-              Pre-Release ({filteredApps.length})
-            </button>
-            <button
-              onClick={() => { setActiveTab('processing'); setFilterStatus('ALL'); }}
-              className={`flex-1 sm:flex-none px-6 py-2.5 text-sm font-medium rounded-xl transition-all duration-200 ${
-                activeTab === 'processing' 
-                  ? 'bg-white text-accent shadow-sm' 
+                  }`}
+              >
+                Pre-Release ({filteredApps.length})
+              </button>
+              <button
+                onClick={() => { setActiveTab('processing'); setFilterStatus('ALL'); }}
+                className={`flex-1 sm:flex-none px-6 py-2.5 text-sm font-medium rounded-xl transition-all duration-200 ${activeTab === 'processing'
+                  ? 'bg-white text-accent shadow-sm'
                   : 'text-gray-600 hover:text-gray-900 hover:bg-gray-200/50'
-              }`}
-            >
-              Final Release Requests ({filteredProcessing.length})
-            </button>
-          </div>
+                  }`}
+              >
+                Final Release Requests ({filteredProcessing.length})
+              </button>
+            </div>
 
-          <div className="flex gap-3 w-full sm:w-auto">
-            <select
-              value={filterScholarship}
-              onChange={(e) => setFilterScholarship(e.target.value)}
-              className="flex-1 sm:flex-none px-4 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-accent/50 shadow-sm hover:border-gray-300 transition-colors cursor-pointer appearance-none"
-            >
-              <option value="ALL">All Scholarships</option>
-              {scholarships.map(s => (
-                <option key={s.id} value={s.id}>{s.name}</option>
-              ))}
-            </select>
-
-            {activeTab === 'pending' ? (
+            <div className="flex gap-3 w-full sm:w-auto">
               <select
-                value={filterStatus}
-                onChange={(e) => setFilterStatus(e.target.value)}
+                value={filterScholarship}
+                onChange={(e) => setFilterScholarship(e.target.value)}
                 className="flex-1 sm:flex-none px-4 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-accent/50 shadow-sm hover:border-gray-300 transition-colors cursor-pointer appearance-none"
               >
-                <option value="ALL">All Status</option>
-                <option value="PARTIAL">Not Funded (Deposit)</option>
-                <option value="FUNDED">Funded (Pre-Release)</option>
+                <option value="ALL">All Scholarships</option>
+                {scholarships.map(s => (
+                  <option key={s.id} value={s.id}>{s.name}</option>
+                ))}
               </select>
-            ) : (
-              <select
-                value={filterStatus}
-                onChange={(e) => setFilterStatus(e.target.value)}
-                className="flex-1 sm:flex-none px-4 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-accent/50 shadow-sm hover:border-gray-300 transition-colors cursor-pointer appearance-none"
-              >
-                <option value="ALL">All Status</option>
-                <option value="PENDING">Pending</option>
-                <option value="PROCESSING">Final Release</option>
-              </select>
-            )}
+
+              {activeTab === 'pending' ? (
+                <select
+                  value={filterStatus}
+                  onChange={(e) => setFilterStatus(e.target.value)}
+                  className="flex-1 sm:flex-none px-4 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-accent/50 shadow-sm hover:border-gray-300 transition-colors cursor-pointer appearance-none"
+                >
+                  <option value="ALL">All Status</option>
+                  <option value="PARTIAL">Not Funded (Deposit)</option>
+                  <option value="FUNDED">Funded (Pre-Release)</option>
+                </select>
+              ) : (
+                <select
+                  value={filterStatus}
+                  onChange={(e) => setFilterStatus(e.target.value)}
+                  className="flex-1 sm:flex-none px-4 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-accent/50 shadow-sm hover:border-gray-300 transition-colors cursor-pointer appearance-none"
+                >
+                  <option value="ALL">All Status</option>
+                  <option value="PENDING">Pending</option>
+                  <option value="PROCESSING">Final Release</option>
+                </select>
+              )}
+            </div>
           </div>
-        </div>
         </div>
 
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
@@ -668,11 +679,9 @@ const Disbursements = () => {
                               <button
                                 onClick={() => handleActionClick('deposit', app.scholarshipId, maxFunding)}
                                 disabled={processing}
-                                className={`w-32 px-0 py-2 rounded-lg transition-colors shadow-sm font-medium ${processing && processingId === app.scholarshipId
-                                    ? 'bg-gray-300 text-gray-500 cursor-not-allowed border-2 border-transparent'
-                                    : processing 
-                                    ? 'bg-accent/50 text-white cursor-not-allowed border-2 border-transparent'
-                                    : 'bg-accent hover:bg-accent-hover text-white border-2 border-transparent'
+                                className={`w-32 px-0 py-2 rounded-lg transition-colors shadow-sm font-medium ${processing
+                                  ? 'bg-gray-300 text-gray-500 cursor-not-allowed border-2 border-transparent'
+                                  : 'bg-accent hover:bg-accent-hover text-white border-2 border-transparent'
                                   }`}
                               >
                                 {processing && processingAction === 'deposit' && processingId === app.scholarshipId ? 'Depositing...' : 'Deposit'}
@@ -681,11 +690,9 @@ const Disbursements = () => {
                               <button
                                 onClick={() => handleActionClick('release', app.id, app.scholarship.allowanceAmount)}
                                 disabled={processing}
-                                className={`w-32 px-0 py-2 rounded-lg transition-colors shadow-sm font-medium ${processing && processingId === app.id
-                                    ? 'bg-gray-300 text-gray-500 cursor-not-allowed border-2 border-transparent'
-                                    : processing
-                                    ? 'bg-blue-600/50 text-white cursor-not-allowed border-2 border-transparent'
-                                    : 'bg-blue-600 hover:bg-blue-700 text-white border-2 border-transparent'
+                                className={`w-32 px-0 py-2 rounded-lg transition-colors shadow-sm font-medium ${processing
+                                  ? 'bg-gray-300 text-gray-500 cursor-not-allowed border-2 border-transparent'
+                                  : 'bg-blue-600 hover:bg-blue-700 text-white border-2 border-transparent'
                                   }`}
                               >
                                 {processing && processingAction === 'release' && processingId === app.id ? 'Releasing...' : 'Pre-Release'}
@@ -743,7 +750,7 @@ const Disbursements = () => {
                             <button
                               onClick={() => handleActionClick('complete', disb.id, disb.amount)}
                               disabled={processing}
-                              className="w-48 text-white bg-green-600 hover:bg-green-700 px-0 py-2 rounded-lg transition-colors shadow-sm disabled:opacity-50 flex items-center justify-center gap-2 ml-auto"
+                              className="w-48 text-white bg-green-600 hover:bg-green-700 px-0 py-2 rounded-lg transition-colors shadow-sm disabled:bg-gray-300 disabled:text-gray-500 disabled:cursor-not-allowed flex items-center justify-center gap-2 ml-auto"
                             >
                               <Check weight="bold" /> Complete Transfer
                             </button>

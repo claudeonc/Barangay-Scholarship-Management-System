@@ -109,13 +109,13 @@ const ApplicationForm = () => {
             You have already submitted an application for <strong>{appData.scholarship?.name}</strong>. Only one application per scholarship is allowed.
           </p>
           <div className="flex gap-4">
-            <button 
+            <button
               onClick={() => navigate('/scholarships')}
               className="px-8 py-3 bg-gray-100 text-gray-700 font-semibold rounded-xl hover:bg-gray-200 transition-colors shadow-sm"
             >
               Browse Scholarships
             </button>
-            <button 
+            <button
               onClick={() => navigate('/applicant/applications')}
               className="px-8 py-3 bg-accent text-white font-semibold rounded-xl hover:bg-accent-hover transition-colors shadow-sm"
             >
@@ -130,7 +130,7 @@ const ApplicationForm = () => {
   return (
     <div className="max-w-3xl mx-auto pb-12">
       <div className="mb-8 border-b border-gray-100 pb-6 flex items-center gap-4">
-        <button 
+        <button
           onClick={() => navigate(-1)}
           className="flex items-center justify-center w-12 h-12 bg-accent text-white rounded-xl hover:bg-accent-hover shadow-md transition-all flex-shrink-0"
           title="Go Back"
@@ -144,19 +144,19 @@ const ApplicationForm = () => {
       </div>
 
       <div className="flex mb-8">
-        <div 
+        <div
           onClick={() => setStep(1)}
           className={`flex-1 border-b-2 pb-4 text-center cursor-pointer transition-colors hover:text-gray-700 ${step === 1 ? 'border-accent text-accent font-bold' : 'border-gray-200 text-gray-500'}`}
         >
           1. Profile Verification
         </div>
-        <div 
+        <div
           onClick={() => { if (!profileIncomplete) setStep(2); }}
           className={`flex-1 border-b-2 pb-4 text-center transition-colors ${profileIncomplete ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:text-gray-700'} ${step === 2 ? 'border-accent text-accent font-bold' : 'border-gray-200 text-gray-500'}`}
         >
           2. Document Uploads
         </div>
-        <div 
+        <div
           onClick={() => { if (!profileIncomplete && hasAllDocs) setStep(3); }}
           className={`flex-1 border-b-2 pb-4 text-center transition-colors ${profileIncomplete || !hasAllDocs ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:text-gray-700'} ${step === 3 ? 'border-accent text-accent font-bold' : 'border-gray-200 text-gray-500'}`}
         >
@@ -175,8 +175,8 @@ const ApplicationForm = () => {
                 If you need to make changes, please go to the <Link to="/applicant/profile" state={{ returnTo: `/applicant/applications/${appData.id}/edit?step=2` }} className="font-bold underline text-accent">Profile Setup</Link> page, update your info, and then come back.
               </p>
             </div>
-            <button 
-              onClick={() => setStep(2)} 
+            <button
+              onClick={() => setStep(2)}
               disabled={profileIncomplete}
               className="w-full py-3 bg-accent text-white rounded-xl font-semibold hover:bg-accent-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
@@ -189,7 +189,7 @@ const ApplicationForm = () => {
           <div>
             <h2 className="text-xl font-bold mb-4 text-gray-900">Step 2: Upload Documents</h2>
             <p className="text-gray-600 mb-6">Please upload the required documents for this scholarship. Allowed format: PDF (Max 5MB).</p>
-            
+
             <div className="space-y-6">
               {requiredDocs.map((docType) => {
                 const existingDoc = appData.documents?.find(d => d.documentType === docType);
@@ -205,15 +205,15 @@ const ApplicationForm = () => {
                           ✓ View File
                         </a>
                       )}
-                      <input 
-                        type="file" 
+                      <input
+                        type="file"
                         id={`file-${docType}`}
                         className="hidden"
                         onChange={(e) => handleFileUpload(e, docType)}
                         disabled={uploading}
                         accept=".pdf"
                       />
-                      <label 
+                      <label
                         htmlFor={`file-${docType}`}
                         className={`cursor-pointer px-4 py-2 rounded-lg text-sm font-medium transition-colors ${uploading ? 'bg-gray-100 text-gray-400' : 'bg-accent/5 text-text-primary hover:bg-accent/10'}`}
                       >
@@ -229,8 +229,8 @@ const ApplicationForm = () => {
               <button onClick={() => setStep(1)} className="px-6 py-3 bg-gray-200 text-gray-800 font-semibold hover:bg-gray-300 rounded-xl transition-colors">
                 Back
               </button>
-              <button 
-                onClick={() => setStep(3)} 
+              <button
+                onClick={() => setStep(3)}
                 disabled={!hasAllDocs}
                 className="px-6 py-3 bg-accent text-white font-semibold rounded-xl hover:bg-accent-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
@@ -244,7 +244,7 @@ const ApplicationForm = () => {
           <div>
             <h2 className="text-xl font-bold mb-4 text-gray-900">Step 3: Review & Permission</h2>
             <p className="text-gray-600 mb-6">Please review your application carefully. Once submitted, you cannot modify your documents.</p>
-            
+
             <div className="bg-gray-50 p-6 rounded-xl border border-gray-200 mb-6 space-y-4">
               <h3 className="font-bold text-gray-900 border-b border-gray-200 pb-2">Application Checklist</h3>
               <ul className="space-y-2">
@@ -265,8 +265,8 @@ const ApplicationForm = () => {
                 By submitting this application, I hereby certify that all information provided is true and correct to the best of my knowledge. I authorize the Scholarship Administrator to collect, process, and retain my personal data for the purpose of evaluating my scholarship application in accordance with the Data Privacy Act. I understand that any false information may lead to the rejection of my application or revocation of the scholarship.
               </p>
               <label className="flex items-start gap-3 mt-4 cursor-pointer">
-                <input 
-                  type="checkbox" 
+                <input
+                  type="checkbox"
                   className="mt-1 w-4 h-4 text-accent border-gray-300 rounded focus:ring-accent"
                   checked={agreed}
                   onChange={(e) => setAgreed(e.target.checked)}
@@ -281,8 +281,8 @@ const ApplicationForm = () => {
               <button onClick={() => setStep(2)} className="px-6 py-3 bg-gray-200 text-gray-800 font-semibold hover:bg-gray-300 rounded-xl transition-colors">
                 Back
               </button>
-              <button 
-                onClick={handleSubmit} 
+              <button
+                onClick={handleSubmit}
                 disabled={!hasAllDocs || !agreed}
                 className="px-8 py-3 bg-green-600 text-white font-bold rounded-xl hover:bg-green-700 transition-colors shadow-lg disabled:bg-green-400 disabled:shadow-none disabled:cursor-not-allowed"
               >

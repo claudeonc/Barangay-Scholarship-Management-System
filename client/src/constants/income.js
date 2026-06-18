@@ -4,7 +4,9 @@ export const INCOME_RANGES = [
   { label: '15,001 - 20,000', value: 20000 },
   { label: '20,001 - 30,000', value: 30000 },
   { label: '30,001 - 50,000', value: 50000 },
-  { label: 'Above 50,000', value: 100000 }
+  { label: '50,001 - 100,000', value: 100000 },
+  { label: '100,001 - 150,000', value: 150000 },
+  { label: '150,000 above', value: 9999999 }
 ];
 
 export const getIncomeRangeLabel = (value) => {

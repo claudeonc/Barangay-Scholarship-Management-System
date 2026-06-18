@@ -54,9 +54,12 @@ const RenewalForm = () => {
           <input 
             type="number" 
             step="0.01"
+            min="1.00"
+            max="5.00"
             name="currentGpa"
             value={formData.currentGpa}
             onChange={handleChange}
+            onKeyDown={(e) => { if (['e', 'E', '+', '-'].includes(e.key)) e.preventDefault(); }}
             required
             className="mt-1 block w-full rounded-md border border-gray-300 shadow-sm px-4 py-2 focus:ring-accent/50 focus:border-accent/50"
           />
@@ -80,6 +83,7 @@ const RenewalForm = () => {
             value={formData.reasonForRenewal}
             onChange={handleChange}
             rows="4"
+            maxLength="1000"
             className="mt-1 block w-full rounded-md border border-gray-300 shadow-sm px-4 py-2 focus:ring-accent/50 focus:border-accent/50"
           ></textarea>
         </div>

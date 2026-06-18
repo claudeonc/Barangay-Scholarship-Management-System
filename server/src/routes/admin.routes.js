@@ -10,7 +10,8 @@ const {
   getProcessingDisbursements,
   completeDisbursement,
   deleteScholarship,
-  resetDatabase
+  resetDatabase,
+  releaseDisbursement
 } = require('../controllers/admin.controller');
 const { protect, authorize } = require('../middlewares/auth.middleware');
 
@@ -28,6 +29,7 @@ router.post('/scholarships/:id/deposit', depositFunds);
 router.delete('/scholarships/:id', deleteScholarship);
 router.get('/disbursements/pending', getPendingDisbursements);
 router.get('/disbursements/processing', getProcessingDisbursements);
+router.post('/disbursements', releaseDisbursement);
 router.post('/disbursements/:id/release', completeDisbursement);
 
 module.exports = router;

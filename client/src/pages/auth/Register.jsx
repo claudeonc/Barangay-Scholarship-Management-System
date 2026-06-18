@@ -69,12 +69,16 @@ const Register = () => {
   };
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    let { name, value } = e.target;
+    if (['firstName', 'lastName'].includes(name)) {
+      value = value.replace(/[^a-zA-Z\s.\-']/g, '');
+    }
+    setFormData({ ...formData, [name]: value });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    
+
     if (!isPasswordValid) {
       setIsShaking(true);
       setTimeout(() => setIsShaking(false), 400);
@@ -84,7 +88,7 @@ const Register = () => {
 
     setIsLoading(true);
     setError('');
-    
+
     try {
       await register({
         firstName: formData.firstName,
@@ -93,7 +97,7 @@ const Register = () => {
         password: formData.password,
         role: 'APPLICANT'
       });
-      
+
       setIsSuccess(true);
     } catch (err) {
       const errorMessage = err.response?.data?.message || 'Failed to register';
@@ -110,7 +114,7 @@ const Register = () => {
   return (
     <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center p-4">
       <div className="w-full max-w-lg bg-white rounded-2xl shadow-xl shadow-accent/5 p-8 border border-gray-100">
-        
+
         {isSuccess ? (
           <div className="text-center py-4 px-4 sm:px-10">
             <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -120,28 +124,28 @@ const Register = () => {
             </div>
             <h2 className="text-2xl font-bold text-gray-900 mb-2">Check Your Email</h2>
             <p className="text-gray-600 mb-8">
-              We've sent a verification link to <span className="font-semibold text-gray-900">{formData.email}</span>. 
+              We've sent a verification link to <span className="font-semibold text-gray-900">{formData.email}</span>.
               Please click the link to verify your account before logging in.
             </p>
-            
+
             {error && (
               <div className="text-red-600 text-sm flex items-center justify-center gap-2 font-medium mb-6 mt-[-16px]">
                 <WarningCircle className="w-5 h-5 shrink-0" />
                 <span>{error}</span>
               </div>
             )}
-            
+
             <div className="flex flex-col gap-3 mt-2">
-              <button 
-                onClick={handleAutoLogin} 
+              <button
+                onClick={handleAutoLogin}
                 disabled={isLoading}
                 className="w-full px-6 py-3 bg-accent hover:bg-accent-hover text-white rounded-xl font-medium transition-colors disabled:opacity-70"
               >
                 {isLoading ? 'Logging in...' : 'I have verified my Account'}
               </button>
-              
-              <Link 
-                to="/login" 
+
+              <Link
+                to="/login"
                 className="w-full px-6 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-medium transition-colors text-center"
               >
                 Go to Login Page
@@ -160,7 +164,7 @@ const Register = () => {
                     {resendMessage}
                   </div>
                 )}
-                <button 
+                <button
                   onClick={handleResendEmail}
                   disabled={resendStatus === 'loading'}
                   className="text-sm text-accent hover:underline font-medium disabled:opacity-50"
@@ -193,6 +197,9 @@ const Register = () => {
                     name="firstName"
                     value={formData.firstName}
                     onChange={handleChange}
+                    maxLength="100"
+                    pattern="^[a-zA-Z\s\.\-']+$"
+                    title="Only letters, spaces, dots, and dashes are allowed"
                     className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-accent/50 focus:ring-2 focus:ring-accent/20 outline-none transition-all"
                     required
                   />
@@ -204,6 +211,9 @@ const Register = () => {
                     name="lastName"
                     value={formData.lastName}
                     onChange={handleChange}
+                    maxLength="100"
+                    pattern="^[a-zA-Z\s\.\-']+$"
+                    title="Only letters, spaces, dots, and dashes are allowed"
                     className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-accent/50 focus:ring-2 focus:ring-accent/20 outline-none transition-all"
                     required
                   />
@@ -230,11 +240,12 @@ const Register = () => {
                     name="password"
                     value={formData.password}
                     onChange={handleChange}
+                    minLength="8"
                     className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-accent/50 focus:ring-2 focus:ring-accent/20 outline-none transition-all pr-12"
                     required
                   />
-                  <button 
-                    type="button" 
+                  <button
+                    type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none"
                   >
@@ -255,11 +266,10 @@ const Register = () => {
               <button
                 type="submit"
                 disabled={isLoading}
-                className={`w-full py-3 rounded-xl text-white font-medium shadow-md transition-all mt-2 ${
-                  isLoading
-                    ? 'bg-accent/50 cursor-not-allowed shadow-none' 
+                className={`w-full py-3 rounded-xl text-white font-medium shadow-md transition-all mt-2 ${isLoading
+                    ? 'bg-accent/50 cursor-not-allowed shadow-none'
                     : 'bg-accent hover:bg-accent-hover hover:shadow-accent/20 active:scale-[0.98]'
-                }`}
+                  }`}
               >
                 {isLoading ? 'Creating account...' : 'Create Account'}
               </button>

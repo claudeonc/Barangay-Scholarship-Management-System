@@ -359,5 +359,6 @@ module.exports = {
   getProcessingDisbursements,
   completeDisbursement,
   deleteScholarship,
-  resetDatabase
+  resetDatabase,
+  releaseDisbursement
 };

@@ -14,10 +14,10 @@ const ExportData = () => {
       const response = await client.get(endpoint, {
         responseType: 'blob', // Important for downloading files
       });
-      
+
       // Create a blob from the response data
       const blob = new Blob([response.data], { type: 'text/csv' });
-      
+
       // Create a link element, hide it, direct it toward the blob, and then 'click' it programatically
       const a = document.createElement('a');
       a.style.display = 'none';
@@ -38,7 +38,7 @@ const ExportData = () => {
   return (
     <div className="space-y-6 max-w-4xl ">
       <div className="flex items-center gap-4 mb-8">
-        <button 
+        <button
           onClick={() => navigate(-1)}
           className="flex items-center justify-center w-12 h-12 bg-accent text-white rounded-xl hover:bg-accent-hover shadow-md transition-all flex-shrink-0"
           title="Go Back"

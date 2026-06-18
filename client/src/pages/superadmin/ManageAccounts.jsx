@@ -23,6 +23,24 @@ const ManageAccounts = () => {
     firstName: '', lastName: '', email: '', password: '', role: 'REVIEWER'
   });
 
+  const passwordRequirements = [
+    { regex: /.{8,}/, text: 'At least 8 characters' },
+    { regex: /[A-Z]/, text: 'Uppercase letter' },
+    { regex: /[a-z]/, text: 'Lowercase letter' },
+    { regex: /[0-9]/, text: 'Number' },
+    { regex: /[^A-Za-z0-9]/, text: 'Special character' }
+  ];
+
+  const getPasswordValidation = (password) => {
+    if (!password) return { isPasswordValid: false, colorClass: 'text-red-500' };
+    const isPasswordValid = passwordRequirements.every(req => req.regex.test(password));
+    const metRequirementsCount = passwordRequirements.filter(req => req.regex.test(password)).length;
+    let colorClass = 'text-red-500';
+    if (isPasswordValid) colorClass = 'text-green-600';
+    else if (metRequirementsCount >= 3) colorClass = 'text-yellow-600';
+    return { isPasswordValid, colorClass };
+  };
+
   const fetchUsers = async () => {
     try {
       const params = new URLSearchParams();
@@ -49,6 +67,10 @@ const ManageAccounts = () => {
 
   const handleCreate = async (e) => {
     e.preventDefault();
+    if (!getPasswordValidation(createForm.password).isPasswordValid) {
+      setError('Please ensure the password meets all requirements.');
+      return;
+    }
     setError('');
     setIsSubmitting(true);
     try {
@@ -90,6 +112,10 @@ const ManageAccounts = () => {
 
   const handleEditSave = async (e) => {
     e.preventDefault();
+    if (editingUser.newPassword && !getPasswordValidation(editingUser.newPassword).isPasswordValid) {
+      setError('Please ensure the new password meets all requirements.');
+      return;
+    }
     setError('');
     setIsSubmitting(true);
     try {
@@ -301,11 +327,11 @@ const ManageAccounts = () => {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">First Name</label>
-                  <input type="text" value={createForm.firstName} onChange={(e) => setCreateForm({ ...createForm, firstName: e.target.value })} className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" required />
+                  <input type="text" value={createForm.firstName} onChange={(e) => setCreateForm({ ...createForm, firstName: e.target.value.replace(/[^a-zA-Z\s.\-']/g, '') })} maxLength="100" pattern="^[a-zA-Z\s\.\-']+$" title="Only letters, spaces, dots, and dashes are allowed" className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" required />
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Last Name</label>
-                  <input type="text" value={createForm.lastName} onChange={(e) => setCreateForm({ ...createForm, lastName: e.target.value })} className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" required />
+                  <input type="text" value={createForm.lastName} onChange={(e) => setCreateForm({ ...createForm, lastName: e.target.value.replace(/[^a-zA-Z\s.\-']/g, '') })} maxLength="100" pattern="^[a-zA-Z\s\.\-']+$" title="Only letters, spaces, dots, and dashes are allowed" className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" required />
                 </div>
               </div>
               <div>
@@ -321,11 +347,16 @@ const ManageAccounts = () => {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-                <input type="email" value={createForm.email} onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })} className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" required />
+                <input type="email" value={createForm.email} onChange={(e) => setCreateForm({ ...createForm, email: e.target.value })} maxLength="100" className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" required />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
-                <input type="text" value={createForm.password} onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })} className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" required />
+                <input type="text" value={createForm.password} onChange={(e) => setCreateForm({ ...createForm, password: e.target.value })} minLength="8" className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" required />
+                {createForm.password && (
+                  <div className={`mt-2 text-xs font-medium transition-colors ${getPasswordValidation(createForm.password).colorClass}`}>
+                    Password must be at least 8 characters, and include an uppercase letter, a lowercase letter, a number, and a special character.
+                  </div>
+                )}
               </div>
               <button type="submit" disabled={isSubmitting} className="w-full py-3 bg-accent text-white rounded-xl font-semibold hover:bg-accent-hover shadow-sm transition-colors mt-2 disabled:opacity-70 flex items-center justify-center gap-2">
                 {isSubmitting ? <><div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div> Creating...</> : 'Create Account'}
@@ -353,7 +384,7 @@ const ManageAccounts = () => {
             <form onSubmit={handleEditSave} className={`space-y-4 transition-all ${isSubmitting ? 'opacity-80 pointer-events-none' : ''}`}>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-                <input type="email" value={editingUser.newEmail} onChange={(e) => setEditingUser({ ...editingUser, newEmail: e.target.value })} className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" />
+                <input type="email" value={editingUser.newEmail} onChange={(e) => setEditingUser({ ...editingUser, newEmail: e.target.value })} maxLength="100" className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Role</label>
@@ -368,7 +399,12 @@ const ManageAccounts = () => {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">New Password <span className="text-gray-400 font-normal">(leave blank to keep current)</span></label>
-                <input type="text" value={editingUser.newPassword} onChange={(e) => setEditingUser({ ...editingUser, newPassword: e.target.value })} placeholder="Enter new password..." className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" />
+                <input type="text" value={editingUser.newPassword} onChange={(e) => setEditingUser({ ...editingUser, newPassword: e.target.value })} minLength="8" placeholder="Enter new password..." className="w-full px-4 py-2.5 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" />
+                {editingUser.newPassword && (
+                  <div className={`mt-2 text-xs font-medium transition-colors ${getPasswordValidation(editingUser.newPassword).colorClass}`}>
+                    Password must be at least 8 characters, and include an uppercase letter, a lowercase letter, a number, and a special character.
+                  </div>
+                )}
               </div>
               <button type="submit" disabled={isSubmitting} className="w-full py-3 bg-accent text-white rounded-xl font-semibold hover:bg-accent-hover shadow-sm transition-colors mt-2 disabled:opacity-70 flex items-center justify-center gap-2">
                 {isSubmitting ? <><div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div> Saving...</> : 'Save Changes'}

@@ -64,6 +64,7 @@ const Login = () => {
               onChange={(e) => setEmail(e.target.value)}
               className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-accent/50 focus:ring-2 focus:ring-accent/20 outline-none transition-all"
               placeholder="you@example.com"
+              maxLength="100"
               required
             />
           </div>

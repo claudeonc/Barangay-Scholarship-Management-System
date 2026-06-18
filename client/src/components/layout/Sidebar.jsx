@@ -64,14 +64,14 @@ const Sidebar = ({ isOpen, toggleSidebar, navbarVisibleHeight = 64 }) => {
       )}
       {/* Overlay */}
       {isOpen && (
-        <div 
+        <div
           className="fixed inset-0 bg-gray-900/20 backdrop-blur-sm z-40 transition-all"
           onClick={toggleSidebar}
         />
       )}
-      
+
       {/* Sidebar Drawer */}
-      <aside 
+      <aside
         className={`fixed top-0 right-0 h-screen w-72 bg-white border-l border-gray-100 z-40 transform transition-transform duration-300 ease-in-out flex flex-col ${isOpen ? 'translate-x-0 shadow-2xl' : 'translate-x-full'}`}
         style={{ paddingTop: `${navbarVisibleHeight}px` }}
       >
@@ -81,7 +81,7 @@ const Sidebar = ({ isOpen, toggleSidebar, navbarVisibleHeight = 64 }) => {
               Menu
             </h3>
           </div>
-          
+
           <nav className="space-y-2 flex-1">
             {links.map((link) => {
               const isActive = location.pathname.startsWith(link.path);
@@ -91,11 +91,10 @@ const Sidebar = ({ isOpen, toggleSidebar, navbarVisibleHeight = 64 }) => {
                   key={link.name}
                   to={link.path}
                   onClick={toggleSidebar}
-                  className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 ${
-                    isActive
+                  className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 ${isActive
                       ? 'bg-accent/5 text-text-primary shadow-sm shadow-accent/10 font-medium'
                       : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
-                  }`}
+                    }`}
                 >
                   <Icon className={`w-7 h-7 ${isActive ? 'text-accent' : 'text-gray-400'}`} />
                   {link.name}

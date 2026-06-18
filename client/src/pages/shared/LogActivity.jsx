@@ -118,7 +118,9 @@ const LogActivity = () => {
                     <div className="min-w-0">
                       <p className="text-sm font-bold text-gray-900 truncate">{activity.applicantName}</p>
                       <p className="text-xs text-gray-500 truncate mb-0.5">{activity.scholarshipName}</p>
-                      <p className="text-xs font-medium text-accent/80 truncate">Reviewed by: {activity.reviewerName}</p>
+                      <p className="text-xs font-medium text-accent/80 truncate">
+                        {user?.role === 'ADMIN' ? 'Administered by' : 'Reviewed by'}: {activity.reviewerName}
+                      </p>
                     </div>
                   </div>
                   
