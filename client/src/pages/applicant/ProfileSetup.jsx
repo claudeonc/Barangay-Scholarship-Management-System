@@ -74,6 +74,9 @@ const ProfileSetup = () => {
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
   const [isOtherCourse, setIsOtherCourse] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const requiredDocs = ['BIRTH_CERTIFICATE', 'REPORT_CARD', 'INCOME_TAX_RETURN', 'RESIDENCY_CERTIFICATE'];
+  const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
   
   const [formData, setFormData] = useState({
     firstName: '', lastName: '', middleName: '', birthDate: '', gender: 'Male',
@@ -142,6 +145,42 @@ const ProfileSetup = () => {
       alert('Failed to save profile');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleFileUpload = async (e, type) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    if (file.size > 5 * 1024 * 1024) {
+      alert('File size exceeds the 5MB limit.');
+      return;
+    }
+    if (file.type !== 'application/pdf') {
+      alert('Only PDF files are allowed.');
+      return;
+    }
+
+    if (!initialData) {
+      alert('Please save your profile information first before uploading documents.');
+      return;
+    }
+
+    const uploadFormData = new FormData();
+    uploadFormData.append('file', file);
+    uploadFormData.append('type', type);
+
+    setUploading(true);
+    try {
+      await client.post(`/profile/documents`, uploadFormData);
+      // Refresh profile data to see new document
+      const res = await client.get('/profile/me');
+      setFormData(prev => ({ ...prev, documents: res.data.documents }));
+      setInitialData(res.data);
+    } catch (err) {
+      alert(err.response?.data?.message || 'Upload failed');
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -361,6 +400,55 @@ const ProfileSetup = () => {
               </div>
             </div>
 
+          </div>
+        </div>
+
+        {/* Required Documents Section */}
+        <div className="bg-white p-6 sm:p-8 rounded-2xl shadow-sm border border-gray-100">
+          <h2 className="text-xl font-bold text-gray-900 mb-2 border-b pb-4">Required Documents</h2>
+          <p className="text-sm text-gray-500 mb-6">Upload these once to quickly apply to any scholarship. PDF format only, max 5MB per file.</p>
+          
+          {!initialData && (
+            <div className="mb-6 p-4 bg-yellow-50 text-yellow-800 rounded-xl text-sm font-medium">
+              Please save your profile information first before uploading documents.
+            </div>
+          )}
+
+          <div className="space-y-4">
+            {requiredDocs.map((docType) => {
+              const existingDoc = formData.documents?.find(d => d.documentType === docType);
+              return (
+                <div key={docType} className={`border ${existingDoc ? 'border-green-200 bg-green-50/30' : 'border-gray-200'} rounded-xl p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 transition-colors`}>
+                  <div>
+                    <h4 className="font-bold text-gray-900">{docType.replace(/_/g, ' ')}</h4>
+                    <p className={`text-sm ${existingDoc ? 'text-green-600 font-medium' : 'text-gray-500'}`}>
+                      {existingDoc ? '✓ Document uploaded.' : 'Not uploaded yet.'}
+                    </p>
+                  </div>
+                  <div>
+                    {existingDoc && (
+                      <a href={`${baseUrl}${existingDoc.fileUrl}`} target="_blank" rel="noreferrer" className="inline-flex items-center mr-4 text-sm text-accent font-semibold hover:underline">
+                        View File
+                      </a>
+                    )}
+                    <input
+                      type="file"
+                      id={`file-${docType}`}
+                      className="hidden"
+                      onChange={(e) => handleFileUpload(e, docType)}
+                      disabled={uploading || !initialData}
+                      accept=".pdf"
+                    />
+                    <label
+                      htmlFor={`file-${docType}`}
+                      className={`cursor-pointer px-4 py-2 rounded-lg text-sm font-medium transition-colors ${uploading || !initialData ? 'bg-gray-100 text-gray-400' : 'bg-accent/5 text-text-primary hover:bg-accent/10'}`}
+                    >
+                      {existingDoc ? 'Replace File' : 'Upload File'}
+                    </label>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
 

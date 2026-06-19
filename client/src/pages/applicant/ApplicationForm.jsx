@@ -148,19 +148,13 @@ const ApplicationForm = () => {
           onClick={() => setStep(1)}
           className={`flex-1 border-b-2 pb-4 text-center cursor-pointer transition-colors hover:text-gray-700 ${step === 1 ? 'border-accent text-accent font-bold' : 'border-gray-200 text-gray-500'}`}
         >
-          1. Profile Verification
+          1. Profile & Documents Verification
         </div>
         <div
-          onClick={() => { if (!profileIncomplete) setStep(2); }}
-          className={`flex-1 border-b-2 pb-4 text-center transition-colors ${profileIncomplete ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:text-gray-700'} ${step === 2 ? 'border-accent text-accent font-bold' : 'border-gray-200 text-gray-500'}`}
+          onClick={() => { if (!profileIncomplete && hasAllDocs) setStep(2); }}
+          className={`flex-1 border-b-2 pb-4 text-center transition-colors ${profileIncomplete || !hasAllDocs ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:text-gray-700'} ${step === 2 ? 'border-accent text-accent font-bold' : 'border-gray-200 text-gray-500'}`}
         >
-          2. Document Uploads
-        </div>
-        <div
-          onClick={() => { if (!profileIncomplete && hasAllDocs) setStep(3); }}
-          className={`flex-1 border-b-2 pb-4 text-center transition-colors ${profileIncomplete || !hasAllDocs ? 'cursor-not-allowed opacity-50' : 'cursor-pointer hover:text-gray-700'} ${step === 3 ? 'border-accent text-accent font-bold' : 'border-gray-200 text-gray-500'}`}
-        >
-          3. Review & Permission
+          2. Review & Permission
         </div>
       </div>
 
@@ -168,81 +162,26 @@ const ApplicationForm = () => {
         {step === 1 && (
           <div>
             <h2 className="text-xl font-bold mb-4 text-gray-900">Step 1: Profile Verification</h2>
-            <p className="text-gray-600 mb-6">We will use your current profile data for this application. Please ensure your profile is up to date before proceeding.</p>
+            <p className="text-gray-600 mb-6">We will use your current profile data and uploaded documents for this application. Please ensure everything is up to date.</p>
             <div className="bg-accent/5 p-4 rounded-xl mb-6">
               <p className="text-sm text-text-primary">
-                {profileIncomplete && <span className="font-bold">Your profile is incomplete. </span>}
-                If you need to make changes, please go to the <Link to="/applicant/profile" state={{ returnTo: `/applicant/applications/${appData.id}/edit?step=2` }} className="font-bold underline text-accent">Profile Setup</Link> page, update your info, and then come back.
+                {(profileIncomplete || !hasAllDocs) && <span className="font-bold text-red-600">Your profile or required documents are incomplete. </span>}
+                If you need to make changes or upload missing documents, please go to the <Link to="/applicant/profile" state={{ returnTo: `/applicant/applications/${appData.id}/edit?step=1` }} className="font-bold underline text-accent">Profile Setup</Link> page, update your info, and then come back.
               </p>
             </div>
             <button
               onClick={() => setStep(2)}
-              disabled={profileIncomplete}
+              disabled={profileIncomplete || !hasAllDocs}
               className="w-full py-3 bg-accent text-white rounded-xl font-semibold hover:bg-accent-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              My Profile is Accurate &rarr;
+              My Profile & Documents are Complete &rarr;
             </button>
           </div>
         )}
 
         {step === 2 && (
           <div>
-            <h2 className="text-xl font-bold mb-4 text-gray-900">Step 2: Upload Documents</h2>
-            <p className="text-gray-600 mb-6">Please upload the required documents for this scholarship. Allowed format: PDF (Max 5MB).</p>
-
-            <div className="space-y-6">
-              {requiredDocs.map((docType) => {
-                const existingDoc = appData.documents?.find(d => d.documentType === docType);
-                return (
-                  <div key={docType} className="border border-gray-200 rounded-xl p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                    <div>
-                      <h4 className="font-bold text-gray-900">{docType.replace(/_/g, ' ')}</h4>
-                      <p className="text-sm text-gray-500">{existingDoc ? 'Document uploaded.' : 'Not uploaded yet.'}</p>
-                    </div>
-                    <div>
-                      {existingDoc && (
-                        <a href={`${baseUrl}${existingDoc.fileUrl}`} target="_blank" rel="noreferrer" className="inline-flex items-center mr-4 text-sm text-accent font-semibold hover:underline">
-                          ✓ View File
-                        </a>
-                      )}
-                      <input
-                        type="file"
-                        id={`file-${docType}`}
-                        className="hidden"
-                        onChange={(e) => handleFileUpload(e, docType)}
-                        disabled={uploading}
-                        accept=".pdf"
-                      />
-                      <label
-                        htmlFor={`file-${docType}`}
-                        className={`cursor-pointer px-4 py-2 rounded-lg text-sm font-medium transition-colors ${uploading ? 'bg-gray-100 text-gray-400' : 'bg-accent/5 text-text-primary hover:bg-accent/10'}`}
-                      >
-                        {existingDoc ? 'Replace File' : 'Upload File'}
-                      </label>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="flex justify-between mt-8">
-              <button onClick={() => setStep(1)} className="px-6 py-3 bg-gray-200 text-gray-800 font-semibold hover:bg-gray-300 rounded-xl transition-colors">
-                Back
-              </button>
-              <button
-                onClick={() => setStep(3)}
-                disabled={!hasAllDocs}
-                className="px-6 py-3 bg-accent text-white font-semibold rounded-xl hover:bg-accent-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                Next: Review &rarr;
-              </button>
-            </div>
-          </div>
-        )}
-
-        {step === 3 && (
-          <div>
-            <h2 className="text-xl font-bold mb-4 text-gray-900">Step 3: Review & Permission</h2>
+            <h2 className="text-xl font-bold mb-4 text-gray-900">Step 2: Review & Permission</h2>
             <p className="text-gray-600 mb-6">Please review your application carefully. Once submitted, you cannot modify your documents.</p>
 
             <div className="bg-gray-50 p-6 rounded-xl border border-gray-200 mb-6 space-y-4">
@@ -254,7 +193,7 @@ const ApplicationForm = () => {
                 </li>
                 <li className="flex items-center text-gray-700">
                   <Check className={`w-5 h-5 mr-2 ${hasAllDocs ? 'text-green-500' : 'text-red-500'}`} weight="bold" />
-                  {appData.documents?.length || 0} / {requiredDocs.length} Documents Uploaded
+                  {appData.documents?.length || 0} / {requiredDocs.length} Documents Synced from Profile
                 </li>
               </ul>
             </div>
@@ -278,7 +217,7 @@ const ApplicationForm = () => {
             </div>
 
             <div className="flex justify-between mt-8">
-              <button onClick={() => setStep(2)} className="px-6 py-3 bg-gray-200 text-gray-800 font-semibold hover:bg-gray-300 rounded-xl transition-colors">
+              <button onClick={() => setStep(1)} className="px-6 py-3 bg-gray-200 text-gray-800 font-semibold hover:bg-gray-300 rounded-xl transition-colors">
                 Back
               </button>
               <button

@@ -93,10 +93,11 @@ model ApplicantProfile {
   yearLevel     String?
   course        String?
   gwa           Float?
-  // Payment Details (One-time registration)
   paymentMethod    String?
   accountName      String?
   accountNumber    String?
+
+  documents Document[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -171,8 +172,10 @@ model Application {
 
 model Document {
   id            Int         @id @default(autoincrement())
-  applicationId Int
-  application   Application @relation(fields: [applicationId], references: [id])
+  applicationId Int?
+  application   Application? @relation(fields: [applicationId], references: [id])
+  profileId     Int?
+  profile       ApplicantProfile? @relation(fields: [profileId], references: [id])
 
   documentType DocumentType
   fileName     String

@@ -53,6 +53,31 @@ const startApplication = async (req, res) => {
       }
     }
 
+    // Always sync documents from ApplicantProfile if status is DRAFT
+    if (application && application.status === 'DRAFT') {
+      const profile = await prisma.applicantProfile.findUnique({
+        where: { userId },
+        include: { documents: true }
+      });
+
+      if (profile && profile.documents && profile.documents.length > 0) {
+        // Clear existing docs for this app to replace with latest from profile
+        await prisma.document.deleteMany({
+          where: { applicationId: application.id }
+        });
+
+        const docsToCreate = profile.documents.map(doc => ({
+          applicationId: application.id,
+          documentType: doc.documentType,
+          fileName: doc.fileName,
+          fileUrl: doc.fileUrl,
+          fileSize: doc.fileSize,
+          mimeType: doc.mimeType
+        }));
+        await prisma.document.createMany({ data: docsToCreate });
+      }
+    }
+
     res.status(200).json(application);
   } catch (error) {
     console.error(error);
