@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeftIcon as ArrowLeft } from '@phosphor-icons/react';
+import { useToast } from '../../context/ToastContext';
 
 const RenewalForm = () => {
   const navigate = useNavigate();
+  const { addToast } = useToast();
   const [formData, setFormData] = useState({
     academicYear: '2026-2027',
     currentGpa: '',
@@ -19,7 +21,7 @@ const RenewalForm = () => {
   const handleSubmit = (e) => {
     e.preventDefault();
     // Placeholder submit logic
-    alert('Renewal application submitted successfully!');
+    addToast('Renewal application submitted successfully!', 'success');
     navigate('/applicant/dashboard');
   };
 

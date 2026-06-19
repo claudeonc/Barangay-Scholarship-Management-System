@@ -3,9 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import client from '../../api/client';
 import { WarningIcon as Warning, ArrowLeftIcon as ArrowLeft, CaretDownIcon as CaretDown } from '@phosphor-icons/react';
+import { useToast } from '../../context/ToastContext';
 
 const GradeSubmission = () => {
   const navigate = useNavigate();
+  const { addToast } = useToast();
   const [approvedApplications, setApprovedApplications] = useState([]);
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -48,7 +50,8 @@ const GradeSubmission = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.applicationId || !formData.semester || !formData.gwa) {
-      return alert('Please fill in all required fields.');
+      addToast('Please fill in all required fields.', 'warning');
+      return;
     }
 
     setSubmitting(true);
@@ -65,11 +68,11 @@ const GradeSubmission = () => {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
 
-      alert('Grades submitted successfully!');
+      addToast('Grades submitted successfully!', 'success');
       setFormData({ applicationId: '', semester: '', gwa: '', file: null });
       fetchData(); // Refresh history
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to submit grades');
+      addToast(err.response?.data?.message || 'Failed to submit grades', 'error');
     } finally {
       setSubmitting(false);
     }

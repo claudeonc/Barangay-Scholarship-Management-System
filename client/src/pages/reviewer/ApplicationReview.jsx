@@ -11,11 +11,13 @@ import {
   StarIcon as Star
 } from '@phosphor-icons/react';
 import { useAuth } from '../../context/AuthContext';
+import { useToast } from '../../context/ToastContext';
 import { getIncomeRangeLabel } from '../../constants/income';
 
 const ApplicationReview = () => {
   const { applicationId } = useParams();
   const navigate = useNavigate();
+  const { addToast } = useToast();
 
   const { user } = useAuth();
 
@@ -77,7 +79,7 @@ const ApplicationReview = () => {
         }
       } catch (err) {
         console.error(err);
-        alert('Failed to load application');
+        addToast('Failed to load application', 'error');
         navigate('/reviewer/dashboard');
       } finally {
         setLoading(false);
@@ -94,7 +96,7 @@ const ApplicationReview = () => {
         score,
         remarks
       });
-      alert('Review saved successfully.');
+      addToast('Review saved successfully.', 'success');
       // Refresh
       const res = await client.get(`/applications/${applicationId}`);
       setApplication(res.data);
@@ -107,7 +109,7 @@ const ApplicationReview = () => {
         }
       }
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to save review');
+      addToast(err.response?.data?.message || 'Failed to save review', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -129,7 +131,7 @@ const ApplicationReview = () => {
       setApplication(prev => ({ ...prev, status: statusOverride }));
       setShowSuccessModal(true);
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to update status');
+      addToast(err.response?.data?.message || 'Failed to update status', 'error');
     }
   };
 

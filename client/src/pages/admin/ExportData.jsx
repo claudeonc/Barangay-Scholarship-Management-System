@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import client from '../../api/client';
 import { FileTextIcon as FileText, DownloadSimpleIcon as DownloadSimple, MoneyIcon as Money, ArrowLeftIcon as ArrowLeft } from '@phosphor-icons/react';
+import { useToast } from '../../context/ToastContext';
 
 const ExportData = () => {
   const navigate = useNavigate();
+  const { addToast } = useToast();
   const [downloading, setDownloading] = useState(null);
 
   const handleDownload = async (type) => {
@@ -29,7 +31,7 @@ const ExportData = () => {
       document.body.removeChild(a);
     } catch (err) {
       console.error(err);
-      alert(`Failed to download ${type} data. Please try again.`);
+      addToast(`Failed to download ${type} data. Please try again.`, 'error');
     } finally {
       setDownloading(null);
     }

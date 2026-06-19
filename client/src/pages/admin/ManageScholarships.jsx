@@ -4,9 +4,11 @@ import client from '../../api/client';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import { ArrowLeftIcon as ArrowLeft, XIcon as X, Trash, PencilSimple, Wallet, CheckCircle, CaretDownIcon as CaretDown } from '@phosphor-icons/react';
 import { INCOME_RANGES } from '../../constants/income';
+import { useConfirm } from '../../context/ConfirmContext';
 
 const ManageScholarships = () => {
   const navigate = useNavigate();
+  const { showConfirm } = useConfirm();
   const [searchParams, setSearchParams] = useSearchParams();
   const [scholarships, setScholarships] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -143,7 +145,8 @@ const ManageScholarships = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this scholarship?')) return;
+    const confirmed = await showConfirm('Are you sure you want to delete this scholarship?');
+    if (!confirmed) return;
     try {
       await client.delete(`/admin/scholarships/${id}`);
       fetchScholarships();

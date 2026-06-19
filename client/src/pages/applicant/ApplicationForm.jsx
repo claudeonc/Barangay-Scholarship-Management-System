@@ -2,10 +2,12 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import client from '../../api/client';
 import { CheckIcon as Check, ArrowLeftIcon as ArrowLeft } from '@phosphor-icons/react';
+import { useToast } from '../../context/ToastContext';
 
 const ApplicationForm = () => {
   const { scholarshipId, applicationId } = useParams();
   const navigate = useNavigate();
+  const { addToast } = useToast();
   const [loading, setLoading] = useState(true);
   const [appData, setAppData] = useState(null);
   const [step, setStep] = useState(() => {
@@ -45,7 +47,7 @@ const ApplicationForm = () => {
         setAppData(appRes.data);
       } catch (err) {
         console.error(err);
-        alert(err.response?.data?.message || 'Error loading application');
+        addToast(err.response?.data?.message || 'Error loading application', 'error');
         navigate('/scholarships');
       } finally {
         setLoading(false);
@@ -59,11 +61,11 @@ const ApplicationForm = () => {
     if (!file) return;
 
     if (file.size > 5 * 1024 * 1024) {
-      alert('File size exceeds the 5MB limit.');
+      addToast('File size exceeds the 5MB limit.', 'error');
       return;
     }
     if (file.type !== 'application/pdf') {
-      alert('Only PDF files are allowed.');
+      addToast('Only PDF files are allowed.', 'error');
       return;
     }
 
@@ -78,7 +80,7 @@ const ApplicationForm = () => {
       const appRes = await client.get(`/applications/${appData.id}`);
       setAppData(appRes.data);
     } catch (err) {
-      alert(err.response?.data?.message || 'Upload failed');
+      addToast(err.response?.data?.message || 'Upload failed', 'error');
     } finally {
       setUploading(false);
     }
@@ -89,7 +91,7 @@ const ApplicationForm = () => {
       const res = await client.post(`/applications/${appData.id}/submit`);
       setAppData(res.data);
     } catch (err) {
-      alert(err.response?.data?.message || 'Submission failed');
+      addToast(err.response?.data?.message || 'Submission failed', 'error');
     }
   };
 

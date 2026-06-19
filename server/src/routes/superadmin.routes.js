@@ -7,17 +7,23 @@ const {
   createUser,
   updateUser,
   toggleUserActive,
-  deleteUser
+  deleteUser,
+  getDeletedUsers,
+  restoreUser,
+  permanentDeleteUser
 } = require('../controllers/superadmin.controller');
 
 // All routes require Super Admin authentication
 router.use(protect, authorize('SUPER_ADMIN'));
 
 router.get('/stats', getStats);
+router.get('/users/deleted', getDeletedUsers);
 router.get('/users', getAllUsers);
 router.post('/users', createUser);
 router.put('/users/:id', updateUser);
+router.put('/users/:id/restore', restoreUser);
 router.put('/users/:id/toggle', toggleUserActive);
+router.delete('/users/:id/permanent', permanentDeleteUser);
 router.delete('/users/:id', deleteUser);
 
 module.exports = router;

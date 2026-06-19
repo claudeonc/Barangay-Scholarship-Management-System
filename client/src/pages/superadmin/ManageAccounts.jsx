@@ -2,10 +2,14 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import client from '../../api/client';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
-import { ArrowLeftIcon as ArrowLeft, CaretDownIcon as CaretDown, MagnifyingGlassIcon as MagnifyingGlass, PlusIcon as Plus, EyeIcon as Eye, EyeSlashIcon as EyeSlash, PencilSimpleIcon as PencilSimple, TrashIcon as Trash, ToggleLeftIcon as ToggleLeft, ToggleRightIcon as ToggleRight, XIcon as X, WarningCircleIcon as WarningCircle, FunnelIcon as Funnel } from '@phosphor-icons/react';
+import { ArrowLeftIcon as ArrowLeft, CaretDownIcon as CaretDown, MagnifyingGlassIcon as MagnifyingGlass, PlusIcon as Plus, EyeIcon as Eye, EyeSlashIcon as EyeSlash, PencilSimpleIcon as PencilSimple, TrashIcon as Trash, ToggleLeftIcon as ToggleLeft, ToggleRightIcon as ToggleRight, XIcon as X, WarningCircleIcon as WarningCircle, FunnelIcon as Funnel, RecycleIcon as Recycle, ArrowUUpLeftIcon as ArrowUUpLeft, ClockIcon as Clock } from '@phosphor-icons/react';
+import { useToast } from '../../context/ToastContext';
+import { useConfirm } from '../../context/ConfirmContext';
 
 const ManageAccounts = () => {
   const navigate = useNavigate();
+  const { addToast } = useToast();
+  const { showConfirm } = useConfirm();
   const [searchParams] = useSearchParams();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -19,6 +23,10 @@ const ManageAccounts = () => {
   const [togglingId, setTogglingId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showRecycleBin, setShowRecycleBin] = useState(false);
+  const [deletedUsers, setDeletedUsers] = useState([]);
+  const [loadingDeleted, setLoadingDeleted] = useState(false);
+  const [restoringId, setRestoringId] = useState(null);
   const [createForm, setCreateForm] = useState({
     firstName: '', lastName: '', email: '', password: '', role: 'REVIEWER'
   });
@@ -91,20 +99,65 @@ const ManageAccounts = () => {
       const res = await client.put(`/superadmin/users/${userId}/toggle`);
       setUsers(prev => prev.map(u => u.id === userId ? { ...u, isActive: res.data.isActive } : u));
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to toggle status');
+      addToast(err.response?.data?.message || 'Failed to toggle status', 'error');
     } finally {
       setTogglingId(null);
     }
   };
 
   const handleDelete = async (userId, email) => {
-    if (!window.confirm(`Are you sure you want to permanently delete "${email}"? This cannot be undone.`)) return;
+    const confirmed = await showConfirm(`Are you sure you want to move "${email}" to the recycle bin? They will be permanently deleted after 30 days.`);
+    if (!confirmed) return;
     setDeletingId(userId);
     try {
       await client.delete(`/superadmin/users/${userId}`);
       setUsers(prev => prev.filter(u => u.id !== userId));
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to delete user');
+      addToast(err.response?.data?.message || 'Failed to move user to recycle bin', 'error');
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const fetchDeletedUsers = async () => {
+    setLoadingDeleted(true);
+    try {
+      const res = await client.get('/superadmin/users/deleted');
+      setDeletedUsers(res.data);
+    } catch (err) {
+      console.error('Failed to fetch deleted users', err);
+    } finally {
+      setLoadingDeleted(false);
+    }
+  };
+
+  const openRecycleBin = () => {
+    setShowRecycleBin(true);
+    fetchDeletedUsers();
+  };
+
+  const handleRestore = async (userId) => {
+    setRestoringId(userId);
+    try {
+      await client.put(`/superadmin/users/${userId}/restore`);
+      setDeletedUsers(prev => prev.filter(u => u.id !== userId));
+      await fetchUsers(); // Refresh main list
+    } catch (err) {
+      addToast(err.response?.data?.message || 'Failed to restore user', 'error');
+    } finally {
+      setRestoringId(null);
+    }
+  };
+
+  const handlePermanentDelete = async (userId, email) => {
+    const confirmed = await showConfirm(`Are you sure you want to PERMANENTLY delete "${email}"? This action cannot be undone.`);
+    if (!confirmed) return;
+    setDeletingId(userId);
+    try {
+      await client.delete(`/superadmin/users/${userId}/permanent`);
+      setDeletedUsers(prev => prev.filter(u => u.id !== userId));
+    } catch (err) {
+      addToast(err.response?.data?.message || 'Failed to permanently delete user', 'error');
     } finally {
       setDeletingId(null);
     }
@@ -176,13 +229,22 @@ const ManageAccounts = () => {
           <h1 className="text-3xl font-bold text-gray-900">Manage Accounts</h1>
           <p className="text-gray-500 mt-1">Create, edit, and manage all system accounts</p>
         </div>
-        <button
-          onClick={() => { setError(''); setShowCreateModal(true); }}
-          className="flex items-center gap-2 px-5 py-2.5 bg-accent text-white rounded-xl font-medium hover:bg-accent-hover shadow-sm transition-colors"
-        >
-          <Plus size={18} weight="bold" />
-          Create Account
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={openRecycleBin}
+            className="flex items-center gap-2 px-5 py-2.5 bg-gray-100 text-gray-700 rounded-xl font-medium hover:bg-gray-200 transition-colors"
+          >
+            <Recycle size={18} weight="bold" />
+            Recycle Bin
+          </button>
+          <button
+            onClick={() => { setError(''); setShowCreateModal(true); }}
+            className="flex items-center gap-2 px-5 py-2.5 bg-accent text-white rounded-xl font-medium hover:bg-accent-hover shadow-sm transition-colors"
+          >
+            <Plus size={18} weight="bold" />
+            Create Account
+          </button>
+        </div>
       </div>
 
       {/* Search & Filter Bar */}
@@ -414,6 +476,107 @@ const ManageAccounts = () => {
                 {isSubmitting ? <><div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div> Saving...</> : 'Save Changes'}
               </button>
             </form>
+          </div>
+        </div>
+      )}
+      {/* Recycle Bin Modal */}
+      {showRecycleBin && (
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowRecycleBin(false)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl p-6 flex flex-col max-h-[90vh]" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-6 pb-4 border-b border-gray-100 shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 bg-gray-100 text-gray-600 rounded-xl flex items-center justify-center shrink-0">
+                  <Recycle size={28} weight="duotone" />
+                </div>
+                <div>
+                  <h3 className="text-xl font-bold text-gray-900">Recycle Bin</h3>
+                  <p className="text-sm text-gray-500 mt-0.5">Accounts here will be permanently deleted 30 days after being moved.</p>
+                </div>
+              </div>
+              <button onClick={() => setShowRecycleBin(false)} className="text-gray-400 hover:text-gray-600 bg-gray-50 hover:bg-gray-100 w-10 h-10 rounded-xl flex items-center justify-center transition-colors">
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto min-h-[300px]">
+              {loadingDeleted ? (
+                <div className="h-full flex items-center justify-center">
+                  <LoadingSpinner text="Loading recycle bin..." />
+                </div>
+              ) : deletedUsers.length === 0 ? (
+                <div className="h-full flex flex-col items-center justify-center text-center p-8">
+                  <div className="w-20 h-20 bg-gray-50 text-gray-300 rounded-full flex items-center justify-center mb-4">
+                    <Recycle size={40} weight="fill" />
+                  </div>
+                  <h4 className="text-lg font-bold text-gray-900 mb-1">Recycle Bin is Empty</h4>
+                  <p className="text-gray-500 text-sm max-w-xs">No deleted accounts found. Accounts moved here are kept for 30 days before permanent deletion.</p>
+                </div>
+              ) : (
+                <div className="border border-gray-100 rounded-xl overflow-hidden">
+                  <table className="w-full">
+                    <thead className="bg-gray-50 border-b border-gray-100">
+                      <tr>
+                        <th className="text-left px-5 py-3 text-xs font-bold text-gray-600 uppercase tracking-wider">Account</th>
+                        <th className="text-left px-5 py-3 text-xs font-bold text-gray-600 uppercase tracking-wider">Role</th>
+                        <th className="text-left px-5 py-3 text-xs font-bold text-gray-600 uppercase tracking-wider">Deleted Date</th>
+                        <th className="text-left px-5 py-3 text-xs font-bold text-gray-600 uppercase tracking-wider">Time Remaining</th>
+                        <th className="text-right px-5 py-3 text-xs font-bold text-gray-600 uppercase tracking-wider">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-50">
+                      {deletedUsers.map(user => {
+                        const deletedDate = new Date(user.deletedAt);
+                        const purgeDate = new Date(deletedDate.getTime() + 30 * 24 * 60 * 60 * 1000);
+                        const daysRemaining = Math.ceil((purgeDate - new Date()) / (1000 * 60 * 60 * 24));
+                        
+                        return (
+                          <tr key={user.id} className="hover:bg-gray-50/50 transition-colors">
+                            <td className="px-5 py-4">
+                              <div className="font-medium text-gray-900">{user.profile ? `${user.profile.firstName} ${user.profile.lastName}` : '—'}</div>
+                              <div className="text-sm text-gray-500">{user.email}</div>
+                            </td>
+                            <td className="px-5 py-4">
+                              <span className={`inline-flex px-2 py-0.5 text-[11px] font-semibold rounded-lg border ${getRoleBadge(user.role)}`}>
+                                {user.role.replace('_', ' ')}
+                              </span>
+                            </td>
+                            <td className="px-5 py-4 text-sm text-gray-600">
+                              {deletedDate.toLocaleDateString()}
+                            </td>
+                            <td className="px-5 py-4">
+                              <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-full ${daysRemaining <= 3 ? 'bg-red-50 text-red-700' : 'bg-gray-100 text-gray-700'}`}>
+                                <Clock size={14} />
+                                {daysRemaining} {daysRemaining === 1 ? 'day' : 'days'} left
+                              </span>
+                            </td>
+                            <td className="px-5 py-4 text-right">
+                              <div className="flex items-center justify-end gap-2">
+                                <button
+                                  onClick={() => handleRestore(user.id)}
+                                  disabled={restoringId === user.id || deletingId === user.id}
+                                  className="flex items-center gap-1.5 px-3 py-1.5 bg-green-50 text-green-700 hover:bg-green-100 rounded-lg text-sm font-medium transition-colors disabled:opacity-50"
+                                >
+                                  {restoringId === user.id ? <div className="w-4 h-4 border-2 border-green-600 border-t-transparent rounded-full animate-spin"></div> : <ArrowUUpLeft size={16} />}
+                                  Restore
+                                </button>
+                                <button
+                                  onClick={() => handlePermanentDelete(user.id, user.email)}
+                                  disabled={deletingId === user.id || restoringId === user.id}
+                                  className="flex items-center justify-center p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
+                                  title="Permanently Delete Now"
+                                >
+                                  {deletingId === user.id ? <div className="w-4 h-4 border-2 border-red-500 border-t-transparent rounded-full animate-spin"></div> : <Trash size={18} />}
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}

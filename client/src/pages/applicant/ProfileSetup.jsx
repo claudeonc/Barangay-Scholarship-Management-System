@@ -5,6 +5,8 @@ import client from '../../api/client';
 import { ArrowLeftIcon as ArrowLeft, CaretDownIcon as CaretDown } from '@phosphor-icons/react';
 import { PROGRAM_LIST } from '../../constants/programs';
 import { INCOME_RANGES } from '../../constants/income';
+import { useToast } from '../../context/ToastContext';
+import { useConfirm } from '../../context/ConfirmContext';
 
 const maxBirthDate = new Date();
 maxBirthDate.setFullYear(maxBirthDate.getFullYear() - 10);
@@ -71,6 +73,8 @@ const SearchableSelect = ({ options, value, onChange, placeholder }) => {
 const ProfileSetup = () => {
   const navigate = useNavigate();
   const { state } = useLocation();
+  const { addToast } = useToast();
+  const { showConfirm } = useConfirm();
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
   const [isOtherCourse, setIsOtherCourse] = useState(false);
@@ -142,7 +146,7 @@ const ProfileSetup = () => {
       navigate(state?.returnTo || '/applicant/dashboard');
     } catch (err) {
       console.error(err);
-      alert('Failed to save profile');
+      addToast('Failed to save profile', 'error');
     } finally {
       setLoading(false);
     }
@@ -153,16 +157,16 @@ const ProfileSetup = () => {
     if (!file) return;
 
     if (file.size > 5 * 1024 * 1024) {
-      alert('File size exceeds the 5MB limit.');
+      addToast('File size exceeds the 5MB limit.', 'error');
       return;
     }
     if (file.type !== 'application/pdf') {
-      alert('Only PDF files are allowed.');
+      addToast('Only PDF files are allowed.', 'error');
       return;
     }
 
     if (!initialData) {
-      alert('Please save your profile information first before uploading documents.');
+      addToast('Please save your profile information first before uploading documents.', 'warning');
       return;
     }
 
@@ -178,14 +182,15 @@ const ProfileSetup = () => {
       setFormData(prev => ({ ...prev, documents: res.data.documents }));
       setInitialData(res.data);
     } catch (err) {
-      alert(err.response?.data?.message || 'Upload failed');
+      addToast(err.response?.data?.message || 'Upload failed', 'error');
     } finally {
       setUploading(false);
     }
   };
 
-  const handleReset = () => {
-    if (window.confirm("Are you sure you want to discard unsaved changes?")) {
+  const handleReset = async () => {
+    const confirmed = await showConfirm("Are you sure you want to discard unsaved changes?");
+    if (confirmed) {
       if (initialData) {
         setFormData(initialData);
         if (initialData.course && !PROGRAM_LIST.includes(initialData.course)) {

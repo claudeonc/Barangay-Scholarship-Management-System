@@ -8,7 +8,7 @@ const getAllUsers = async (req, res) => {
   try {
     const { role, search } = req.query;
 
-    const where = {};
+    const where = { deletedAt: null };
     if (role) where.role = role;
     if (search) {
       where.OR = [
@@ -252,10 +252,113 @@ const toggleUserActive = async (req, res) => {
   }
 };
 
-// @desc    Delete a user
+// @desc    Soft Delete a user (Move to Recycle Bin)
 // @route   DELETE /api/superadmin/users/:id
 // @access  Private (Super Admin)
 const deleteUser = async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const user = await prisma.user.findUnique({ where: { id } });
+
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    if (user.role === 'SUPER_ADMIN') {
+      return res.status(403).json({ message: 'Cannot delete Super Admin' });
+    }
+
+    // Soft delete by setting deletedAt
+    await prisma.user.update({
+      where: { id },
+      data: { deletedAt: new Date() }
+    });
+
+    try {
+      await prisma.systemActivity.create({
+        data: {
+          userId: req.user.id,
+          targetUserId: id,
+          action: 'ACCOUNT_SOFT_DELETED',
+          details: `Moved account for user ID ${id} (${user.email}) to Recycle Bin`
+        }
+      });
+    } catch (logErr) {
+      console.warn('Could not log system activity:', logErr.code);
+    }
+
+    res.status(200).json({ message: 'User moved to recycle bin successfully' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    Get all soft-deleted users (Recycle Bin)
+// @route   GET /api/superadmin/users/deleted
+// @access  Private (Super Admin)
+const getDeletedUsers = async (req, res) => {
+  try {
+    const users = await prisma.user.findMany({
+      where: { deletedAt: { not: null } },
+      select: {
+        id: true,
+        email: true,
+        role: true,
+        deletedAt: true,
+        profile: {
+          select: {
+            firstName: true,
+            lastName: true
+          }
+        }
+      },
+      orderBy: { deletedAt: 'desc' }
+    });
+
+    res.status(200).json(users);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    Restore a soft-deleted user
+// @route   PUT /api/superadmin/users/:id/restore
+// @access  Private (Super Admin)
+const restoreUser = async (req, res) => {
+  try {
+    const id = parseInt(req.params.id, 10);
+    const user = await prisma.user.findUnique({ where: { id } });
+
+    if (!user) return res.status(404).json({ message: 'User not found' });
+
+    await prisma.user.update({
+      where: { id },
+      data: { deletedAt: null }
+    });
+
+    try {
+      await prisma.systemActivity.create({
+        data: {
+          userId: req.user.id,
+          targetUserId: id,
+          action: 'ACCOUNT_RESTORED',
+          details: `Restored account for user ID ${id} (${user.email}) from Recycle Bin`
+        }
+      });
+    } catch (logErr) {
+      console.warn('Could not log system activity:', logErr.code);
+    }
+
+    res.status(200).json({ message: 'User restored successfully' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    Permanently Delete a user
+// @route   DELETE /api/superadmin/users/:id/permanent
+// @access  Private (Super Admin)
+const permanentDeleteUser = async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
     const user = await prisma.user.findUnique({ where: { id } });
@@ -282,8 +385,7 @@ const deleteUser = async (req, res) => {
       await prisma.user.delete({ where: { id } });
     } catch (err) {
       if (err.code === 'P2025') {
-        // User was already deleted (e.g. concurrent request from double-click)
-        return res.status(200).json({ message: 'User deleted successfully' });
+        return res.status(200).json({ message: 'User permanently deleted successfully' });
       }
       throw err;
     }
@@ -293,15 +395,15 @@ const deleteUser = async (req, res) => {
         data: {
           userId: req.user.id,
           targetUserId: null,
-          action: 'ACCOUNT_DELETED',
-          details: `Deleted account for user ID ${id} (${user.email})`
+          action: 'ACCOUNT_PERMANENTLY_DELETED',
+          details: `Permanently deleted account for user ID ${id} (${user.email})`
         }
       });
     } catch (logErr) {
       console.warn('Could not log system activity:', logErr.code);
     }
 
-    res.status(200).json({ message: 'User deleted successfully' });
+    res.status(200).json({ message: 'User permanently deleted successfully' });
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: 'Server Error' });
@@ -314,5 +416,8 @@ module.exports = {
   createUser,
   updateUser,
   toggleUserActive,
-  deleteUser
+  deleteUser,
+  getDeletedUsers,
+  restoreUser,
+  permanentDeleteUser
 };

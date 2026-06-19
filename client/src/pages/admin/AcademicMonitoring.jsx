@@ -3,9 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import client from '../../api/client';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import { CheckIcon as Check, ArrowLeft } from '@phosphor-icons/react';
+import { useToast } from '../../context/ToastContext';
+import { useConfirm } from '../../context/ConfirmContext';
 
 const AcademicMonitoring = () => {
   const navigate = useNavigate();
+  const { addToast } = useToast();
+  const { showConfirm } = useConfirm();
   const [atRiskScholars, setAtRiskScholars] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -25,14 +29,15 @@ const AcademicMonitoring = () => {
   }, []);
 
   const handleDismiss = async (id) => {
-    if (!window.confirm('Are you sure you want to dismiss this flag? The scholar will no longer appear on this list.')) return;
+    const confirmed = await showConfirm('Are you sure you want to dismiss this flag? The scholar will no longer appear on this list.');
+    if (!confirmed) return;
     
     try {
       await client.patch(`/grades/${id}/dismiss`);
       setAtRiskScholars(prev => prev.filter(record => record.id !== id));
-      alert('Flag dismissed successfully.');
+      addToast('Flag dismissed successfully.', 'success');
     } catch (err) {
-      alert('Failed to dismiss flag');
+      addToast('Failed to dismiss flag', 'error');
     }
   };
 

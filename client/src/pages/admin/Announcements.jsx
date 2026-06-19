@@ -2,9 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeftIcon as ArrowLeft, PlusIcon as Plus, PencilSimpleIcon as PencilSimple, TrashIcon as Trash, XIcon as X } from '@phosphor-icons/react';
 import client from '../../api/client';
+import { useToast } from '../../context/ToastContext';
+import { useConfirm } from '../../context/ConfirmContext';
 
 const Announcements = () => {
   const navigate = useNavigate();
+  const { addToast } = useToast();
+  const { showConfirm } = useConfirm();
   const [announcements, setAnnouncements] = useState([]);
   const [loading, setLoading] = useState(true);
   
@@ -48,13 +52,14 @@ const Announcements = () => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this announcement?')) return;
+    const confirmed = await showConfirm('Are you sure you want to delete this announcement?');
+    if (!confirmed) return;
     try {
       await client.delete(`/announcements/${id}`);
       setAnnouncements(announcements.filter(a => a.id !== id));
     } catch (err) {
       console.error(err);
-      alert('Failed to delete announcement');
+      addToast('Failed to delete announcement', 'error');
     }
   };
 
@@ -71,7 +76,7 @@ const Announcements = () => {
       fetchAnnouncements();
     } catch (err) {
       console.error(err);
-      alert('Failed to save announcement');
+      addToast('Failed to save announcement', 'error');
     } finally {
       setSubmitting(false);
     }
