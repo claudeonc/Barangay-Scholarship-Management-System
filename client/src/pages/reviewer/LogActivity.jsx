@@ -74,7 +74,14 @@ const LogActivity = () => {
 
   // Split into my activities and others
   const myActivities = filteredActivities.filter(a => a.reviewerId === user.id);
-  const otherActivities = filteredActivities.filter(a => a.reviewerId !== user.id);
+  const otherActivities = filteredActivities.filter(a => {
+    if (a.reviewerId === user.id) return false;
+    // Exclude Admin/Super Admin activities from "Other Reviewers" list
+    if (a.reviewerRole && a.reviewerRole !== 'REVIEWER') return false;
+    // Exclude admin-only actions like DISBURSED
+    if (a.decision === 'DISBURSED') return false;
+    return true;
+  });
 
   const ActivityList = ({ title, icon: Icon, items, emptyMessage }) => (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden flex flex-col h-full">

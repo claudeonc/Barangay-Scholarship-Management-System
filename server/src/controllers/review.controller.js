@@ -199,8 +199,13 @@ const getReviewerActivities = async (req, res) => {
     let statusHistories = [];
 
     if (req.user.role !== 'SUPER_ADMIN') {
+      // For REVIEWER users, only fetch activities performed by other REVIEWERs (not ADMINs).
+      // For ADMIN users, fetch everything.
+      const isReviewer = req.user.role === 'REVIEWER';
+
       const results = await Promise.all([
         prisma.review.findMany({
+          where: isReviewer ? { reviewer: { role: 'REVIEWER' } } : {},
           include: {
             reviewer: {
               include: { profile: { select: { firstName: true, lastName: true } } }
@@ -216,6 +221,10 @@ const getReviewerActivities = async (req, res) => {
           }
         }),
         prisma.statusHistory.findMany({
+          where: isReviewer ? {
+            // Only include status changes made by REVIEWER-role users
+            application: { status: { notIn: ['DISBURSED'] } },
+          } : {},
           include: {
             application: {
               include: {
@@ -230,6 +239,16 @@ const getReviewerActivities = async (req, res) => {
       ]);
       reviews = results[0];
       statusHistories = results[1];
+
+      // For reviewers, further filter status histories to only those changed by REVIEWER-role users
+      if (isReviewer) {
+        const reviewerUsers = await prisma.user.findMany({
+          where: { role: 'REVIEWER' },
+          select: { id: true }
+        });
+        const reviewerIds = new Set(reviewerUsers.map(u => u.id));
+        statusHistories = statusHistories.filter(h => reviewerIds.has(h.changedBy));
+      }
     }
 
     // Fetch system activities only for SUPER_ADMIN
