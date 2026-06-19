@@ -28,7 +28,7 @@ const getStats = async (req, res) => {
 const createScholarship = async (req, res) => {
   try {
     const { 
-      name, description, slots, allowanceAmount, 
+      name, description, slots, allowanceAmount, disbursementFrequency,
       applicationStart, applicationEnd,
       minGwa, maxIncome
     } = req.body;
@@ -39,6 +39,7 @@ const createScholarship = async (req, res) => {
         description,
         slots: parseInt(slots, 10),
         allowanceAmount: parseFloat(allowanceAmount),
+        disbursementFrequency: disbursementFrequency || 'ONE_TIME',
         applicationStart: new Date(applicationStart),
         applicationEnd: new Date(applicationEnd),
         isActive: true,
@@ -66,7 +67,7 @@ const updateScholarship = async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
     const { 
-      name, description, slots, allowanceAmount, 
+      name, description, slots, allowanceAmount, disbursementFrequency,
       applicationStart, applicationEnd,
       minGwa, maxIncome
     } = req.body;
@@ -83,12 +84,19 @@ const updateScholarship = async (req, res) => {
         description,
         slots: parseInt(slots, 10),
         allowanceAmount: parseFloat(allowanceAmount),
+        disbursementFrequency: disbursementFrequency || 'ONE_TIME',
         applicationStart: new Date(applicationStart),
         applicationEnd: new Date(applicationEnd),
         criteria: {
-          update: {
-            minGwa: parseFloat(minGwa),
-            maxMonthlyIncome: parseFloat(maxIncome)
+          upsert: {
+            create: {
+              minGwa: parseFloat(minGwa),
+              maxMonthlyIncome: parseFloat(maxIncome)
+            },
+            update: {
+              minGwa: parseFloat(minGwa),
+              maxMonthlyIncome: parseFloat(maxIncome)
+            }
           }
         }
       },
@@ -219,11 +227,17 @@ const releaseDisbursement = async (req, res) => {
 
     const application = await prisma.application.findUnique({
       where: { id: parseInt(applicationId, 10) },
-      include: { scholarship: true }
+      include: { scholarship: true, gradeSubmissions: true }
     });
 
     if (!application) {
       return res.status(404).json({ message: 'Application not found' });
+    }
+
+    // Check if the applicant is at risk
+    const isAtRisk = application.gradeSubmissions?.some(submission => submission.isAtRisk);
+    if (isAtRisk) {
+      return res.status(400).json({ message: 'Applicant is flagged as At-Risk. Cannot release disbursement.' });
     }
 
     // Check funding balance using raw SQL since Prisma client may not have fundingBalance generated

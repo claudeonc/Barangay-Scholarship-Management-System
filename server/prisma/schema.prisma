@@ -44,6 +44,12 @@ enum DisbursementStatus {
   FAILED
 }
 
+enum DisbursementFrequency {
+  ONE_TIME
+  MONTHLY
+  QUARTERLY
+}
+
 // ─── USER & AUTH ─────────────────────────────────────────────────────────────
 
 model User {
@@ -112,6 +118,7 @@ model Scholarship {
   description      String
   slots            Int
   allowanceAmount  Float
+  disbursementFrequency DisbursementFrequency @default(ONE_TIME)
   applicationStart DateTime
   applicationEnd   DateTime
   isActive         Boolean  @default(true)

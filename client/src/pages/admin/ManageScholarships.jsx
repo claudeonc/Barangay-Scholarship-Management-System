@@ -14,6 +14,7 @@ const ManageScholarships = () => {
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [editId, setEditId] = useState(null);
+  const [saving, setSaving] = useState(false);
 
   // Deposit State
   const [showDepositModal, setShowDepositModal] = useState(false);
@@ -40,6 +41,7 @@ const ManageScholarships = () => {
   // Form State
   const [formData, setFormData] = useState({
     name: '', description: '', slots: '', allowanceAmount: '',
+    disbursementFrequency: 'ONE_TIME',
     applicationStart: '', applicationEnd: '', minGwa: '', maxIncome: ''
   });
 
@@ -88,6 +90,7 @@ const ManageScholarships = () => {
   const resetForm = () => {
     setFormData({
       name: '', description: '', slots: '', allowanceAmount: '',
+      disbursementFrequency: 'ONE_TIME',
       applicationStart: '', applicationEnd: '', minGwa: '', maxIncome: ''
     });
     setEditId(null);
@@ -100,6 +103,7 @@ const ManageScholarships = () => {
       description: scholarship.description,
       slots: scholarship.slots,
       allowanceAmount: scholarship.allowanceAmount,
+      disbursementFrequency: scholarship.disbursementFrequency || 'ONE_TIME',
       applicationStart: new Date(scholarship.applicationStart).toISOString().split('T')[0],
       applicationEnd: new Date(scholarship.applicationEnd).toISOString().split('T')[0],
       minGwa: scholarship.criteria?.minGwa || '',
@@ -110,6 +114,7 @@ const ManageScholarships = () => {
 
   const handleModalSubmit = async (e) => {
     e.preventDefault();
+    setSaving(true);
     try {
       if (editId) {
         await client.put(`/admin/scholarships/${editId}`, formData);
@@ -119,12 +124,19 @@ const ManageScholarships = () => {
       setShowModal(false);
       fetchScholarships();
       resetForm();
+      setFeedbackModal({
+        isOpen: true,
+        type: 'success',
+        message: `Successfully ${editId ? 'updated' : 'created'} scholarship.`
+      });
     } catch (err) {
       setFeedbackModal({
         isOpen: true,
         type: 'error',
-        message: `Failed to ${editId ? 'update' : 'create'} scholarship`
+        message: err.response?.data?.message || `Failed to ${editId ? 'update' : 'create'} scholarship`
       });
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -274,7 +286,7 @@ const ManageScholarships = () => {
                 <p className="text-sm text-gray-500 mb-4 line-clamp-2">{scholarship.description}</p>
                 <div className="space-y-2 text-sm text-gray-600">
                   <p><strong>Slots:</strong> {scholarship.slots}</p>
-                  <p><strong>Allowance:</strong> ₱{scholarship.allowanceAmount.toLocaleString()}</p>
+                  <p className="capitalize"><strong>Allowance:</strong> ₱{scholarship.allowanceAmount.toLocaleString()} ({scholarship.disbursementFrequency?.replace('_', ' ').toLowerCase() || 'one time'})</p>
                   <p><strong>Deadline:</strong> {new Date(scholarship.applicationEnd).toLocaleDateString()}</p>
                   <p><strong>Funding Balance:</strong> ₱{scholarship.fundingBalance?.toLocaleString() || 0}</p>
                 </div>
@@ -482,10 +494,15 @@ const ManageScholarships = () => {
       {/* Main Edit Scholarship Modal */}
       {showModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b border-gray-100 flex justify-between items-center sticky top-0 bg-white">
+          <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            {saving && (
+              <div className="absolute inset-0 bg-white/70 backdrop-blur-sm z-50 flex items-center justify-center rounded-2xl">
+                <LoadingSpinner text={editId ? "Updating scholarship..." : "Creating scholarship..."} />
+              </div>
+            )}
+            <div className="p-6 border-b border-gray-100 flex justify-between items-center sticky top-0 bg-white z-40">
               <h2 className="text-xl font-bold text-gray-900">{editId ? 'Edit Scholarship' : 'Create New Scholarship'}</h2>
-              <button onClick={() => { setShowModal(false); resetForm(); }} className="text-accent hover:text-accent-hover transition-colors">
+              <button onClick={() => { setShowModal(false); resetForm(); }} className="text-accent hover:text-accent-hover transition-colors" disabled={saving}>
                 <X className="w-6 h-6" />
               </button>
             </div>
@@ -508,6 +525,19 @@ const ManageScholarships = () => {
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Allowance Amount (₱)</label>
                     <input type="number" name="allowanceAmount" min="1" max="150000" value={formData.allowanceAmount} onChange={handleChange} onKeyDown={(e) => { if (['e', 'E', '+', '-', '.'].includes(e.key)) e.preventDefault(); }} required className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-accent/50 outline-none" />
+                  </div>
+                  <div className="col-span-2">
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Disbursement Frequency</label>
+                    <div className="relative">
+                      <select name="disbursementFrequency" value={formData.disbursementFrequency} onChange={handleChange} required className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-accent/50 outline-none appearance-none pr-10 bg-white">
+                        <option value="ONE_TIME">One Time</option>
+                        <option value="MONTHLY">Monthly</option>
+                        <option value="QUARTERLY">Quarterly</option>
+                      </select>
+                      <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
+                        <CaretDown weight="bold" />
+                      </div>
+                    </div>
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
@@ -559,8 +589,8 @@ const ManageScholarships = () => {
                 </div>
               </div>
               <div className="pt-4 flex justify-end gap-3 border-t border-gray-100">
-                <button type="button" onClick={() => { setShowModal(false); resetForm(); }} className="px-6 py-2 text-gray-600 font-medium hover:bg-gray-50 rounded-xl transition-colors">Cancel</button>
-                <button type="submit" className="px-6 py-2 bg-accent text-white font-bold rounded-xl hover:bg-accent-hover transition-colors">{editId ? 'Update Scholarship' : 'Create Scholarship'}</button>
+                <button type="button" onClick={() => { setShowModal(false); resetForm(); }} className="px-6 py-2 text-gray-600 font-medium hover:bg-gray-50 rounded-xl transition-colors" disabled={saving}>Cancel</button>
+                <button type="submit" className="px-6 py-2 bg-accent text-white font-bold rounded-xl hover:bg-accent-hover transition-colors disabled:opacity-50" disabled={saving}>{editId ? 'Update Scholarship' : 'Create Scholarship'}</button>
               </div>
             </form>
           </div>

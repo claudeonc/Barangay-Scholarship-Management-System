@@ -130,10 +130,12 @@ const updateApplicationStatus = async (req, res) => {
     // Notify the applicant about the status change
     let notifTitle = 'Application Status Updated';
     let notifMessage = `Your application for ${application.scholarship.name} has been updated to ${status}.`;
+    let notifLink = `/applicant/applications/${application.id}`;
 
     if (status === 'SHORTLISTED') {
       notifTitle = 'Congratulations! You are Shortlisted!';
       notifMessage = `Great news! Your application for ${application.scholarship.name} has been shortlisted.`;
+      notifLink = `/applicant/applications/${application.id}/status`;
     } else if (status === 'APPROVED') {
       notifTitle = 'Application Approved';
       notifMessage = `Congratulations! Your application for ${application.scholarship.name} has been approved.`;
@@ -147,7 +149,7 @@ const updateApplicationStatus = async (req, res) => {
         userId: application.applicantId,
         title: notifTitle,
         message: notifMessage,
-        link: `/applicant/applications/${application.id}`
+        link: notifLink
       }
     });
 
