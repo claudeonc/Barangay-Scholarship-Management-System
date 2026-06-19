@@ -33,6 +33,12 @@ const submitGrades = async (req, res) => {
       }
     });
 
+    // Update the applicant's profile with the new GWA
+    await prisma.applicantProfile.update({
+      where: { userId: req.user.id },
+      data: { gwa: numericGwa }
+    });
+
     if (isAtRisk) {
       // Notify Admin
       const admins = await prisma.user.findMany({ where: { role: 'ADMIN' } });

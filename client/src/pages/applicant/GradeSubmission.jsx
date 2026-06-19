@@ -132,33 +132,50 @@ const GradeSubmission = () => {
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Semester</label>
-                  <input
-                    type="text"
-                    name="semester"
-                    value={formData.semester}
-                    onChange={handleChange}
-                    placeholder="e.g. 1st Sem AY 2025-2026"
-                    maxLength="50"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-accent/50 focus:border-accent/50"
-                    required
-                  />
+                  <div className="relative">
+                    <select
+                      name="semester"
+                      value={formData.semester}
+                      onChange={handleChange}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-accent/50 focus:border-accent/50 appearance-none pr-10"
+                      required
+                    >
+                      <option value="" disabled>-- Select Semester --</option>
+                      <option value="1st Semester">1st Semester</option>
+                      <option value="2nd Semester">2nd Semester</option>
+                      <option value="3rd Semester">3rd Semester / Summer</option>
+                    </select>
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
+                      <CaretDown weight="bold" />
+                    </div>
+                  </div>
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">GWA (Grade)</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="1.00"
-                    max="5.00"
-                    name="gwa"
-                    value={formData.gwa}
-                    onChange={handleChange}
-                    onKeyDown={(e) => { if (['e', 'E', '+', '-'].includes(e.key)) e.preventDefault(); }}
-                    placeholder="e.g. 1.50"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-accent/50 focus:border-accent/50"
-                    required
-                  />
+                  <div className="relative">
+                    <select
+                      name="gwa"
+                      value={formData.gwa}
+                      onChange={handleChange}
+                      className="w-full px-4 py-2 border border-gray-300 rounded-xl focus:ring-accent/50 focus:border-accent/50 appearance-none pr-10 bg-white"
+                      required
+                    >
+                      <option value="" disabled>Select GWA</option>
+                      <option value="1.00">1.00</option>
+                      <option value="1.25">1.25</option>
+                      <option value="1.50">1.50</option>
+                      <option value="1.75">1.75</option>
+                      <option value="2.00">2.00</option>
+                      <option value="2.25">2.25</option>
+                      <option value="2.50">2.50</option>
+                      <option value="2.75">2.75</option>
+                      <option value="3.00">3.00</option>
+                    </select>
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
+                      <CaretDown weight="bold" />
+                    </div>
+                  </div>
                 </div>
 
                 <div>

@@ -107,14 +107,15 @@ const updateApplicationStatus = async (req, res) => {
     const reviewerId = req.user.id;
 
     // Validate status
-    const validStatuses = ['APPROVED', 'REJECTED', 'NEEDS_REVISION', 'WAITLISTED'];
+    const validStatuses = ['APPROVED', 'REJECTED', 'SHORTLISTED', 'DISBURSED'];
     if (!validStatuses.includes(status)) {
       return res.status(400).json({ message: 'Invalid status' });
     }
 
     const application = await prisma.application.update({
       where: { id: applicationId },
-      data: { status }
+      data: { status },
+      include: { scholarship: true }
     });
 
     await prisma.statusHistory.create({
@@ -123,6 +124,30 @@ const updateApplicationStatus = async (req, res) => {
         toStatus: status,
         reason: remarks || `Status updated to ${status}`,
         changedBy: reviewerId
+      }
+    });
+
+    // Notify the applicant about the status change
+    let notifTitle = 'Application Status Updated';
+    let notifMessage = `Your application for ${application.scholarship.name} has been updated to ${status}.`;
+
+    if (status === 'SHORTLISTED') {
+      notifTitle = 'Congratulations! You are Shortlisted!';
+      notifMessage = `Great news! Your application for ${application.scholarship.name} has been shortlisted.`;
+    } else if (status === 'APPROVED') {
+      notifTitle = 'Application Approved';
+      notifMessage = `Congratulations! Your application for ${application.scholarship.name} has been approved.`;
+    } else if (status === 'REJECTED') {
+      notifTitle = 'Application Update';
+      notifMessage = `We regret to inform you that your application for ${application.scholarship.name} was not approved.`;
+    }
+
+    await prisma.notification.create({
+      data: {
+        userId: application.applicantId,
+        title: notifTitle,
+        message: notifMessage,
+        link: `/applicant/applications/${application.id}`
       }
     });
 
