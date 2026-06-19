@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import client from '../../api/client';
 import HouseLogo from '../../assets/houselogo.png';
@@ -7,7 +7,16 @@ import { BellIcon as Bell, ListIcon as List } from '@phosphor-icons/react';
 
 const Navbar = ({ toggleSidebar, innerRef }) => {
   const { user } = useAuth();
+  const location = useLocation();
+  const [activeTab, setActiveTab] = useState(() => location.pathname === '/login' ? 'login' : 'register');
   const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    if (location.pathname === '/login') setActiveTab('login');
+    else if (location.pathname === '/register') setActiveTab('register');
+  }, [location.pathname]);
+
+  const isLogin = activeTab === 'login';
 
   useEffect(() => {
     if (!user) return;
@@ -86,19 +95,35 @@ const Navbar = ({ toggleSidebar, innerRef }) => {
                 <Link to="/scholarships" className="text-gray-600 hover:text-accent font-medium transition-colors">
                   Browse
                 </Link>
-                <div className="flex items-center gap-3 border-l pl-4 border-gray-200">
-                  <Link
-                    to="/login"
-                    className="px-4 py-2 rounded-full text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
-                  >
-                    Sign In
-                  </Link>
-                  <Link
-                    to="/register"
-                    className="px-5 py-2.5 rounded-full text-sm font-medium text-white bg-accent hover:bg-accent-hover shadow-sm transition-all active:scale-95"
-                  >
-                    Get Started
-                  </Link>
+                <div className="flex items-center border-l pl-4 border-gray-200">
+                  <div className="relative flex items-center bg-gray-100 rounded-full p-1 shadow-inner">
+                    {/* Sliding Background */}
+                    <div
+                      className={`absolute top-1 bottom-1 bg-accent rounded-full shadow-md transition-all duration-300 ease-out`}
+                      style={{
+                        width: isLogin ? '76px' : '108px',
+                        left: isLogin ? '4px' : '80px',
+                      }}
+                    />
+
+                    <Link
+                      to="/login"
+                      className={`relative z-10 flex items-center justify-center h-9 w-[76px] rounded-full text-sm font-medium transition-colors duration-300 ${
+                        isLogin ? 'text-white drop-shadow-sm' : 'text-gray-600 hover:text-gray-900'
+                      }`}
+                    >
+                      Sign In
+                    </Link>
+
+                    <Link
+                      to="/register"
+                      className={`relative z-10 flex items-center justify-center h-9 w-[108px] rounded-full text-sm font-medium transition-colors duration-300 ${
+                        !isLogin ? 'text-white drop-shadow-sm' : 'text-gray-600 hover:text-gray-900'
+                      }`}
+                    >
+                      Get Started
+                    </Link>
+                  </div>
                 </div>
               </>
             )}
