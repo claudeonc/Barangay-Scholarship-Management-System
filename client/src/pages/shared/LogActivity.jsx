@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import client from '../../api/client';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
@@ -9,17 +9,21 @@ import {
   FunnelIcon as Funnel,
   EyeIcon as Eye,
   StarIcon as Star,
-  UsersIcon as Users
+  UsersIcon as Users,
+  ArrowLeftIcon as ArrowLeft,
+  CalendarBlankIcon as CalendarBlank
 } from '@phosphor-icons/react';
 
 const LogActivity = () => {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [activities, setActivities] = useState([]);
   const [loading, setLoading] = useState(true);
   
   // Filters
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState('ALL'); // ALL, EVALUATION, DECISION
+  const [dateFilter, setDateFilter] = useState('ALL'); // ALL, TODAY, WEEK, MONTH, YEAR
   const [ownershipFilter, setOwnershipFilter] = useState(user?.role === 'SUPER_ADMIN' ? 'MINE' : 'BOTH'); // BOTH, MINE, OTHERS
 
   useEffect(() => {
@@ -64,6 +68,25 @@ const LogActivity = () => {
       // Type Filter
       if (typeFilter !== 'ALL' && activity.type !== typeFilter) return false;
 
+      // Date Filter
+      if (dateFilter !== 'ALL') {
+        const activityDate = new Date(activity.timestamp);
+        const now = new Date();
+        
+        if (dateFilter === 'TODAY') {
+          if (activityDate.toDateString() !== now.toDateString()) return false;
+        } else if (dateFilter === 'WEEK') {
+          const startOfWeek = new Date(now);
+          startOfWeek.setDate(now.getDate() - now.getDay()); // Sunday
+          startOfWeek.setHours(0,0,0,0);
+          if (activityDate < startOfWeek) return false;
+        } else if (dateFilter === 'MONTH') {
+          if (activityDate.getMonth() !== now.getMonth() || activityDate.getFullYear() !== now.getFullYear()) return false;
+        } else if (dateFilter === 'YEAR') {
+          if (activityDate.getFullYear() !== now.getFullYear()) return false;
+        }
+      }
+
       // Search Filter
       if (searchQuery) {
         const query = searchQuery.toLowerCase();
@@ -76,7 +99,7 @@ const LogActivity = () => {
 
       return true;
     });
-  }, [activities, searchQuery, typeFilter]);
+  }, [activities, searchQuery, typeFilter, dateFilter]);
 
   // Split into my activities and others
   const myActivities = filteredActivities.filter(a => a.reviewerId === user.id);
@@ -156,12 +179,18 @@ const LogActivity = () => {
     <div className="space-y-6 max-w-7xl mx-auto pb-12">
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-3">
-            <Clock className="text-accent" weight="fill" />
-            Activity Log
-          </h1>
-          <p className="text-gray-500 mt-1">Track evaluations and final decisions across all reviewers.</p>
+        <div className="flex items-center gap-4">
+          <button
+            onClick={() => navigate(-1)}
+            className="flex items-center justify-center w-12 h-12 bg-accent text-white rounded-xl hover:bg-accent-hover shadow-md transition-all flex-shrink-0"
+            title="Go Back"
+          >
+            <ArrowLeft size={28} weight="bold" />
+          </button>
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900">Activity Log</h1>
+            <p className="text-gray-500 mt-1">Track evaluations and final decisions across all reviewers.</p>
+          </div>
         </div>
       </div>
 
@@ -191,6 +220,22 @@ const LogActivity = () => {
             <option value="EVALUATION">Evaluations Only</option>
             <option value="DECISION">Final Decisions Only</option>
             <option value="ACCOUNT_UPDATE">Account Updates</option>
+          </select>
+        </div>
+
+        {/* Date Filter */}
+        <div className="relative min-w-[150px]">
+          <CalendarBlank className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+          <select 
+            className="w-full pl-10 pr-4 py-2.5 bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-accent/50 appearance-none text-sm font-medium text-gray-700 cursor-pointer"
+            value={dateFilter}
+            onChange={(e) => setDateFilter(e.target.value)}
+          >
+            <option value="ALL">All Time</option>
+            <option value="TODAY">Today</option>
+            <option value="WEEK">This Week</option>
+            <option value="MONTH">This Month</option>
+            <option value="YEAR">This Year</option>
           </select>
         </div>
 
