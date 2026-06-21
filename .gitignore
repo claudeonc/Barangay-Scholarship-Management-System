@@ -1,0 +1,22 @@
+# Dependencies
+node_modules/
+client/node_modules/
+server/node_modules/
+
+# Environment Variables
+.env
+client/.env
+server/.env
+
+# Local logs
+logs
+*.log
+npm-debug.log*
+
+# Documentation & Utils
+documentation/
+agent utils/
+
+# System / OS Files
+.DS_Store
+Thumbs.db
