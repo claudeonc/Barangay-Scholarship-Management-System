@@ -221,16 +221,26 @@ const ApplicationReview = () => {
               <h3 className="font-bold text-gray-900">Submitted Documents</h3>
             </div>
             <ul className="divide-y divide-gray-100">
-              {application.documents.length === 0 ? (
-                <li className="p-6 text-gray-500 text-center">No documents uploaded.</li>
-              ) : (
-                application.documents.map(doc => (
-                  <li key={doc.id} className="p-6 flex justify-between items-center hover:bg-gray-50 transition-colors">
+              {(() => {
+                const appDocs = application.documents || [];
+                const profileDocs = application.applicant?.profile?.documents || [];
+                // Merge, prioritizing application documents
+                const docMap = new Map();
+                profileDocs.forEach(d => docMap.set(d.documentType, d));
+                appDocs.forEach(d => docMap.set(d.documentType, d));
+                const combinedDocs = Array.from(docMap.values());
+
+                if (combinedDocs.length === 0) {
+                  return <li className="p-6 text-gray-500 text-center">No documents uploaded.</li>;
+                }
+
+                return combinedDocs.map(doc => (
+                  <li key={doc.id || doc.documentType} className="p-6 flex justify-between items-center hover:bg-gray-50 transition-colors">
                     <div className="flex items-center">
                       <FileText className="w-8 h-8 text-red-500 mr-4" />
                       <div>
                         <p className="font-medium text-gray-900">{doc.documentType.replace(/_/g, ' ')}</p>
-                        <p className="text-xs text-gray-500">Uploaded on {new Date(doc.createdAt).toLocaleDateString()}</p>
+                        <p className="text-xs text-gray-500">Uploaded on {new Date(doc.createdAt || doc.uploadedAt || Date.now()).toLocaleDateString()}</p>
                       </div>
                     </div>
                     <a
@@ -242,8 +252,8 @@ const ApplicationReview = () => {
                       View Document
                     </a>
                   </li>
-                ))
-              )}
+                ));
+              })()}
             </ul>
           </div>
         </div>

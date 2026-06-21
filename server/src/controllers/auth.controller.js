@@ -10,14 +10,41 @@ const { sendVerificationEmail } = require('../utils/resendService');
 // @access  Public
 const registerUser = async (req, res) => {
   try {
-    const { email, password, firstName, lastName, role } = req.body;
+    let { email, password, firstName, lastName, role } = req.body;
 
     if (!email || !password || !firstName || !lastName) {
       return res.status(400).json({ message: 'Please add all fields' });
     }
 
-    // Check if user exists
-    const userExists = await prisma.user.findUnique({ where: { email } });
+    // Email Normalization
+    email = email.toLowerCase().trim();
+
+    // Name Validation: 2-60 chars, letters, hyphens, apostrophes only
+    const nameRegex = /^[A-Za-z\s\-']{2,60}$/;
+    if (!nameRegex.test(firstName)) {
+      return res.status(400).json({ message: 'First name must be 2-60 characters and contain only letters, hyphens, or apostrophes.' });
+    }
+    if (!nameRegex.test(lastName)) {
+      return res.status(400).json({ message: 'Last name must be 2-60 characters and contain only letters, hyphens, or apostrophes.' });
+    }
+
+    // Password Validation: Min 8, 1 uppercase, 1 lowercase, 1 digit, 1 special char
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+    if (!passwordRegex.test(password)) {
+      return res.status(400).json({ 
+        message: 'Password must be at least 8 characters long and contain at least one uppercase letter, one lowercase letter, one number, and one special character.' 
+      });
+    }
+
+    // Check if user exists (case-insensitive)
+    const userExists = await prisma.user.findFirst({
+      where: {
+        email: {
+          equals: email,
+          mode: 'insensitive'
+        }
+      }
+    });
     if (userExists) {
       if (!userExists.isEmailVerified) {
         // Generate new token and resend email automatically
@@ -85,10 +112,21 @@ const registerUser = async (req, res) => {
 // @access  Public
 const loginUser = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    let { email, password } = req.body;
+    
+    if (email) {
+      email = email.toLowerCase().trim();
+    }
 
-    // Check for user email
-    const user = await prisma.user.findUnique({ where: { email } });
+    // Check for user email (case-insensitive)
+    const user = await prisma.user.findFirst({ 
+      where: { 
+        email: {
+          equals: email,
+          mode: 'insensitive'
+        }
+      } 
+    });
 
     if (user && (await bcrypt.compare(password, user.password))) {
       if (!user.isActive) {
@@ -167,11 +205,12 @@ const verifyEmail = async (req, res) => {
 // @access  Public
 const resendVerification = async (req, res) => {
   try {
-    const { email } = req.body;
+    let { email } = req.body;
 
     if (!email) {
       return res.status(400).json({ message: 'Email is required' });
     }
+    email = email.toLowerCase().trim();
 
     const user = await prisma.user.findUnique({ where: { email } });
 

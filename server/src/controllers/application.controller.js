@@ -211,7 +211,13 @@ const getApplicationById = async (req, res) => {
       include: {
         scholarship: true,
         documents: true,
-        applicant: { include: { profile: true } },
+        applicant: { 
+          include: { 
+            profile: {
+              include: { documents: true }
+            } 
+          } 
+        },
         reviews: {
           include: {
             reviewer: {

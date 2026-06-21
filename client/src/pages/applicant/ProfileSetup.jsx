@@ -259,12 +259,22 @@ const ProfileSetup = () => {
               </div>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">House No. / Street *</label>
-              <input type="text" name="address" value={formData.address} onChange={handleChange} maxLength="255" required className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" />
+              <div className="flex justify-between items-center mb-1">
+                <label className="block text-sm font-medium text-gray-700">House No. / Street *</label>
+                <span className={`text-xs ${formData.address.length > 255 ? 'text-red-500 font-bold' : 'text-gray-400'}`}>
+                  {formData.address.length}/255
+                </span>
+              </div>
+              <input type="text" name="address" value={formData.address} onChange={handleChange} maxLength="255" required className={`w-full px-4 py-2 rounded-xl border ${formData.address.length > 255 ? 'border-red-500 focus:ring-red-200' : 'border-gray-200 focus:border-accent/50'} outline-none`} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Purok / Zone *</label>
-              <input type="text" name="purok" value={formData.purok} onChange={handleChange} maxLength="100" required className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" />
+              <div className="flex justify-between items-center mb-1">
+                <label className="block text-sm font-medium text-gray-700">Purok / Zone *</label>
+                <span className={`text-xs ${formData.purok.length > 100 ? 'text-red-500 font-bold' : 'text-gray-400'}`}>
+                  {formData.purok.length}/100
+                </span>
+              </div>
+              <input type="text" name="purok" value={formData.purok} onChange={handleChange} maxLength="100" required className={`w-full px-4 py-2 rounded-xl border ${formData.purok.length > 100 ? 'border-red-500 focus:ring-red-200' : 'border-gray-200 focus:border-accent/50'} outline-none`} />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Barangay</label>
@@ -324,8 +334,13 @@ const ProfileSetup = () => {
           <h2 className="text-xl font-bold text-gray-900 mb-6 border-b pb-4">Academic Information</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <div className="sm:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-1">Current School *</label>
-              <input type="text" name="currentSchool" value={formData.currentSchool} onChange={handleChange} maxLength="255" required className="w-full px-4 py-2 rounded-xl border border-gray-200 focus:border-accent/50 outline-none" />
+              <div className="flex justify-between items-center mb-1">
+                <label className="block text-sm font-medium text-gray-700">Current School *</label>
+                <span className={`text-xs ${formData.currentSchool.length > 255 ? 'text-red-500 font-bold' : 'text-gray-400'}`}>
+                  {formData.currentSchool.length}/255
+                </span>
+              </div>
+              <input type="text" name="currentSchool" value={formData.currentSchool} onChange={handleChange} maxLength="255" required className={`w-full px-4 py-2 rounded-xl border ${formData.currentSchool.length > 255 ? 'border-red-500 focus:ring-red-200' : 'border-gray-200 focus:border-accent/50'} outline-none`} />
             </div>
             <div className="sm:col-span-2">
               <label className="block text-sm font-medium text-gray-700 mb-1">Course/Program</label>

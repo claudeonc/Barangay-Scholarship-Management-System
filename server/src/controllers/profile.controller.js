@@ -27,6 +27,15 @@ const upsertProfile = async (req, res) => {
   try {
     const { id, createdAt, updatedAt, userId, user, schoolYear, documents, ...rest } = req.body;
     const profileData = { ...rest, userId: req.user.id };
+
+    // Name Validation
+    const nameRegex = /^[A-Za-z\s\-']{2,60}$/;
+    if (profileData.firstName && !nameRegex.test(profileData.firstName)) {
+      return res.status(400).json({ message: 'First name must be 2-60 characters and contain only letters, hyphens, or apostrophes.' });
+    }
+    if (profileData.lastName && !nameRegex.test(profileData.lastName)) {
+      return res.status(400).json({ message: 'Last name must be 2-60 characters and contain only letters, hyphens, or apostrophes.' });
+    }
     
     // Ensure numeric fields are correctly parsed if they come as strings
     if (profileData.monthlyIncome) {

@@ -35,7 +35,11 @@ const Login = () => {
       else if (user.role === 'REVIEWER') navigate('/reviewer/dashboard');
       else if (user.role === 'ADMIN') navigate('/admin/dashboard');
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to login');
+      if (err.response?.status === 429) {
+        setError('You have clicked login too many times. Please wait 60 seconds before trying again.');
+      } else {
+        setError(err.response?.data?.message || 'Failed to login');
+      }
     } finally {
       setIsLoading(false);
     }

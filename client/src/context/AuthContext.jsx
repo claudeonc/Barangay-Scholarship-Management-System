@@ -1,4 +1,4 @@
-import { createContext, useState, useEffect, useContext } from 'react';
+import { createContext, useState, useEffect, useContext, useRef } from 'react';
 import client from '../api/client';
 
 const AuthContext = createContext();
@@ -8,6 +8,45 @@ export const useAuth = () => useContext(AuthContext);
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const logoutTimerRef = useRef(null);
+
+  const logout = () => {
+    localStorage.removeItem('token');
+    setUser(null);
+  };
+
+  // Idle Timeout Logic
+  const resetLogoutTimer = () => {
+    if (logoutTimerRef.current) clearTimeout(logoutTimerRef.current);
+    // 30 minutes = 1800000 ms
+    logoutTimerRef.current = setTimeout(() => {
+      logout();
+      // Dispatch an event to optionally show a toast later
+      window.dispatchEvent(new CustomEvent('session-timeout'));
+    }, 1800000);
+  };
+
+  useEffect(() => {
+    const events = ['mousemove', 'keydown', 'mousedown', 'touchstart'];
+    
+    const handleActivity = () => {
+      if (user) {
+        resetLogoutTimer();
+      }
+    };
+
+    if (user) {
+      resetLogoutTimer();
+      events.forEach(event => window.addEventListener(event, handleActivity));
+    } else {
+      if (logoutTimerRef.current) clearTimeout(logoutTimerRef.current);
+    }
+
+    return () => {
+      if (logoutTimerRef.current) clearTimeout(logoutTimerRef.current);
+      events.forEach(event => window.removeEventListener(event, handleActivity));
+    };
+  }, [user]);
 
   useEffect(() => {
     // Check if user is logged in
@@ -47,11 +86,6 @@ export const AuthProvider = ({ children }) => {
     localStorage.setItem('token', res.data.token);
     setUser({ id: res.data.id, email: res.data.email, role: res.data.role });
     return res.data;
-  };
-
-  const logout = () => {
-    localStorage.removeItem('token');
-    setUser(null);
   };
 
   return (
