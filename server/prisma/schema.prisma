@@ -71,6 +71,7 @@ model User {
   notifications Notification[]
   performedActivities SystemActivity[] @relation("ActivityPerformer")
   targetedActivities  SystemActivity[] @relation("ActivityTarget")
+  managedScholarships Scholarship[] @relation("ScholarshipAdmin")
 }
 
 model ApplicantProfile {
@@ -125,6 +126,9 @@ model Scholarship {
   isRenewable      Boolean  @default(false)
   fundingBalance   Float    @default(0)
   createdAt        DateTime @default(now())
+
+  adminId          Int?
+  admin            User?    @relation("ScholarshipAdmin", fields: [adminId], references: [id])
 
   criteria      EligibilityCriteria?
   applications  Application[]
@@ -280,6 +284,7 @@ model Announcement {
   title     String
   message   String
   visibleTo String    @default("ALL") // "ALL" or "APPLICANTS"
+  orderIndex Int      @default(0)
   expiresAt DateTime?
   createdAt DateTime  @default(now())
 }

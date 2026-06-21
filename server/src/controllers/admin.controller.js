@@ -1,4 +1,4 @@
-const prisma = require('../config/db');
+const prisma = require('../config/db'); // Trigger restart
 
 // @desc    Get dashboard statistics
 // @route   GET /api/admin/stats
@@ -16,6 +16,39 @@ const getStats = async (req, res) => {
       approvedApplications,
       totalScholarships
     });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    Get all scholarships for admin (filtered by adminId if ADMIN)
+// @route   GET /api/admin/scholarships
+// @access  Private (Admin)
+const getAdminScholarships = async (req, res) => {
+  try {
+    const where = {};
+    if (req.user.role === 'ADMIN') {
+      where.adminId = req.user.id;
+    }
+    
+    const scholarships = await prisma.scholarship.findMany({
+      where,
+      include: { criteria: true, applications: true }
+    });
+
+    // Attach fundingBalance manually
+    const scholarshipBalances = await prisma.$queryRaw`SELECT id, "fundingBalance" FROM "Scholarship"`;
+    
+    const scholarshipsWithBalance = scholarships.map(schol => {
+      const balanceRecord = scholarshipBalances.find(sb => sb.id === schol.id);
+      return {
+        ...schol,
+        fundingBalance: balanceRecord ? balanceRecord.fundingBalance : 0
+      };
+    });
+
+    res.status(200).json(scholarshipsWithBalance);
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: 'Server Error' });
@@ -43,6 +76,7 @@ const createScholarship = async (req, res) => {
         applicationStart: new Date(applicationStart),
         applicationEnd: new Date(applicationEnd),
         isActive: true,
+        adminId: req.user.id,
         criteria: {
           create: {
             minGwa: parseFloat(minGwa),
@@ -75,6 +109,10 @@ const updateScholarship = async (req, res) => {
     const scholarshipExists = await prisma.scholarship.findUnique({ where: { id } });
     if (!scholarshipExists) {
       return res.status(404).json({ message: 'Scholarship not found' });
+    }
+
+    if (req.user.role === 'ADMIN' && scholarshipExists.adminId !== req.user.id) {
+      return res.status(403).json({ message: 'Not authorized to modify this scholarship' });
     }
 
     const updatedScholarship = await prisma.scholarship.update({
@@ -120,6 +158,10 @@ const toggleScholarshipStatus = async (req, res) => {
     
     if (!scholarship) return res.status(404).json({ message: 'Not found' });
 
+    if (req.user.role === 'ADMIN' && scholarship.adminId !== req.user.id) {
+      return res.status(403).json({ message: 'Not authorized' });
+    }
+
     const updated = await prisma.scholarship.update({
       where: { id },
       data: { isActive: !scholarship.isActive }
@@ -142,6 +184,10 @@ const depositFunds = async (req, res) => {
 
     const scholarship = await prisma.scholarship.findUnique({ where: { id } });
     if (!scholarship) return res.status(404).json({ message: 'Scholarship not found' });
+
+    if (req.user.role === 'ADMIN' && scholarship.adminId !== req.user.id) {
+      return res.status(403).json({ message: 'Not authorized' });
+    }
 
     // Use raw SQL because Prisma client may not have fundingBalance generated yet
     await prisma.$executeRaw`UPDATE "Scholarship" SET "fundingBalance" = "fundingBalance" + ${parseFloat(amount)} WHERE id = ${id}`;
@@ -330,6 +376,10 @@ const deleteScholarship = async (req, res) => {
     
     if (!scholarship) return res.status(404).json({ message: 'Not found' });
 
+    if (req.user.role === 'ADMIN' && scholarship.adminId !== req.user.id) {
+      return res.status(403).json({ message: 'Not authorized' });
+    }
+
     if (scholarship._count.applications > 0) {
       return res.status(400).json({ message: 'Cannot delete scholarship with existing applications. Deactivate it instead.' });
     }
@@ -365,6 +415,7 @@ const resetDatabase = async (req, res) => {
 
 module.exports = {
   getStats,
+  getAdminScholarships,
   createScholarship,
   updateScholarship,
   toggleScholarshipStatus,

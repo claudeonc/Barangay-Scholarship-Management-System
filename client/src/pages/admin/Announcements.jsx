@@ -4,6 +4,8 @@ import { ArrowLeftIcon as ArrowLeft, PlusIcon as Plus, PencilSimpleIcon as Penci
 import client from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
+import { useAuth } from '../../context/AuthContext';
+import { CaretUpIcon as CaretUp, CaretDownIcon as CaretDown } from '@phosphor-icons/react';
 
 const Announcements = () => {
   const navigate = useNavigate();
@@ -11,13 +13,17 @@ const Announcements = () => {
   const { showConfirm } = useConfirm();
   const [announcements, setAnnouncements] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { user } = useAuth();
+  const [adminScholarships, setAdminScholarships] = useState([]);
   
   const [showModal, setShowModal] = useState(false);
   const [editId, setEditId] = useState(null);
-  const [formData, setFormData] = useState({ title: '', message: '', visibleTo: 'ALL', expiresAt: '' });
+  const [formData, setFormData] = useState({ title: '', message: '', visibleTo: 'ALL', expiresAt: '', scholarshipId: '' });
   const [submitting, setSubmitting] = useState(false);
   
-  const [sortBy, setSortBy] = useState('newest');
+  // Force 'custom' sort for Super Admin, 'oldest' for Admin
+  const defaultSort = user?.role === 'SUPER_ADMIN' ? 'custom' : 'oldest';
+  const [sortBy, setSortBy] = useState(defaultSort);
 
   const fetchAnnouncements = async () => {
     try {
@@ -32,11 +38,19 @@ const Announcements = () => {
 
   useEffect(() => {
     fetchAnnouncements();
-  }, []);
+    if (user?.role === 'ADMIN') {
+      client.get('/admin/scholarships')
+        .then(res => setAdminScholarships(res.data))
+        .catch(console.error);
+      setSortBy('oldest');
+    } else if (user?.role === 'SUPER_ADMIN') {
+      setSortBy('custom');
+    }
+  }, [user?.role]);
 
   const handleOpenCreate = () => {
     setEditId(null);
-    setFormData({ title: '', message: '', visibleTo: 'ALL', expiresAt: '' });
+    setFormData({ title: '', message: '', visibleTo: 'ALL', expiresAt: '', scholarshipId: '' });
     setShowModal(true);
   };
 
@@ -46,7 +60,8 @@ const Announcements = () => {
       title: ann.title, 
       message: ann.message, 
       visibleTo: ann.visibleTo, 
-      expiresAt: ann.expiresAt ? new Date(ann.expiresAt).toISOString().split('T')[0] : '' 
+      expiresAt: ann.expiresAt ? new Date(ann.expiresAt).toISOString().split('T')[0] : '',
+      scholarshipId: ann.scholarshipId || ''
     });
     setShowModal(true);
   };
@@ -76,10 +91,36 @@ const Announcements = () => {
       fetchAnnouncements();
     } catch (err) {
       console.error(err);
-      addToast('Failed to save announcement', 'error');
+      addToast(err.response?.data?.message || 'Failed to save announcement', 'error');
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleReorder = async (index, direction) => {
+    const newAnns = [...announcements];
+    const targetIndex = direction === 'up' ? index - 1 : index + 1;
+    if (targetIndex < 0 || targetIndex >= newAnns.length) return;
+    
+    // Swap
+    [newAnns[index], newAnns[targetIndex]] = [newAnns[targetIndex], newAnns[index]];
+    setAnnouncements(newAnns);
+    
+    try {
+      await client.put('/announcements/reorder', { orderedIds: newAnns.map(a => a.id) });
+    } catch (error) {
+      console.error(error);
+      addToast('Failed to save new order', 'error');
+      fetchAnnouncements(); // revert
+    }
+  };
+
+  const isOwner = (ann) => {
+    if (user?.role === 'SUPER_ADMIN') return true;
+    if (user?.role === 'ADMIN') {
+      return adminScholarships.some(s => s.id === ann.scholarshipId);
+    }
+    return false;
   };
 
   return (
@@ -94,28 +135,21 @@ const Announcements = () => {
             <ArrowLeft size={28} weight="bold" />
           </button>
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Announcements</h1>
-            <p className="text-sm text-gray-500 mt-1">Manage system-wide announcements and notifications</p>
+            <h1 className="text-3xl font-black text-gray-900 tracking-tight">Announcements</h1>
+            <p className="text-gray-500 mt-2 font-medium">Manage and view system-wide announcements</p>
           </div>
         </div>
+        
         <div className="flex items-center gap-4">
-          <select 
-            value={sortBy} 
-            onChange={(e) => setSortBy(e.target.value)}
-            className="px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-700 outline-none focus:ring-2 focus:ring-accent/50 cursor-pointer shadow-sm"
-          >
-            <option value="newest">Sort by: Newest First</option>
-            <option value="oldest">Sort by: Oldest First</option>
-            <option value="expiring">Sort by: Expiring Soon</option>
-          </select>
-          
-          <button 
-            onClick={handleOpenCreate}
-            className="flex items-center gap-2 bg-accent text-white px-5 py-2.5 rounded-xl hover:bg-accent-hover transition-colors shadow-sm font-semibold"
-          >
-            <Plus size={20} weight="bold" />
-            Create Announcement
-          </button>
+          {user?.role === 'ADMIN' && (
+            <button
+              onClick={handleOpenCreate}
+              className="px-5 py-2.5 bg-accent text-white font-bold rounded-xl shadow-lg shadow-accent/30 hover:bg-accent-hover hover:-translate-y-0.5 transition-all flex items-center gap-2"
+            >
+              <Plus size={20} weight="bold" />
+              Create Announcement
+            </button>
+          )}
         </div>
       </div>
 
@@ -124,25 +158,30 @@ const Announcements = () => {
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-gray-50 border-b border-gray-200">
               <tr>
-                <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Title</th>
+                <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Title & Scholarship</th>
                 <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Created</th>
                 <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Expires At</th>
                 <th scope="col" className="px-6 py-4 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">Visible To</th>
-                <th scope="col" className="px-6 py-4 text-right text-xs font-bold text-gray-500 uppercase tracking-wider">Actions</th>
+                <th scope="col" className="px-6 py-4 text-center text-xs font-bold text-gray-500 uppercase tracking-wider">Actions</th>
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
               {loading ? (
-                <tr><td colSpan="5" className="px-6 py-8 text-center text-gray-500">Loading...</td></tr>
+                <tr>
+                  <td colSpan="5" className="px-6 py-8 text-center text-gray-500">
+                    <div className="flex justify-center items-center gap-2">
+                      <div className="w-5 h-5 border-2 border-accent border-t-transparent rounded-full animate-spin"></div>
+                      Loading announcements...
+                    </div>
+                  </td>
+                </tr>
               ) : announcements.length === 0 ? (
                 <tr>
-                  <td colSpan="5" className="px-6 py-12 text-center">
-                    <div className="text-gray-400 mb-2"><Plus size={48} className="mx-auto" /></div>
-                    <p className="text-gray-500 font-medium">No announcements found. Create one to get started.</p>
-                  </td>
+                  <td colSpan="5" className="px-6 py-8 text-center text-gray-500 font-medium">No announcements found.</td>
                 </tr>
               ) : (
                 [...announcements].sort((a, b) => {
+                  if (sortBy === 'custom') return 0; // retain API order
                   if (sortBy === 'oldest') {
                     return new Date(a.createdAt) - new Date(b.createdAt);
                   } else if (sortBy === 'expiring') {
@@ -152,10 +191,13 @@ const Announcements = () => {
                   }
                   // default newest
                   return new Date(b.createdAt) - new Date(a.createdAt);
-                }).map((ann) => (
+                }).map((ann, index) => (
                   <tr key={ann.id} className="hover:bg-gray-50 transition-colors">
                     <td className="px-6 py-4">
                       <div className="text-sm font-bold text-gray-900">{ann.title}</div>
+                      {ann.scholarshipId && (
+                        <div className="text-xs font-semibold text-accent mt-0.5">Scholarship ID: {ann.scholarshipId}</div>
+                      )}
                       <div className="text-sm text-gray-500 truncate max-w-xs mt-1" title={ann.message}>{ann.message}</div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
@@ -167,9 +209,25 @@ const Announcements = () => {
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                       <span className="px-2.5 py-1 bg-gray-100 text-gray-700 rounded-lg text-xs font-semibold">{ann.visibleTo}</span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                      <button onClick={() => handleOpenEdit(ann)} className="p-2 text-gray-400 hover:text-accent transition-colors"><PencilSimple size={20} weight="bold" /></button>
-                      <button onClick={() => handleDelete(ann.id)} className="p-2 text-gray-400 hover:text-red-600 transition-colors ml-2"><Trash size={20} weight="bold" /></button>
+                    <td className="px-6 py-4 whitespace-nowrap text-center text-sm font-medium">
+                      <div className="flex items-center justify-center gap-2">
+                        {user?.role === 'SUPER_ADMIN' && (
+                          <div className="flex flex-col">
+                            <button onClick={() => handleReorder(index, 'up')} disabled={index === 0} className="text-gray-400 hover:text-blue-500 disabled:opacity-30 transition-colors"><CaretUp size={16} weight="bold" /></button>
+                            <button onClick={() => handleReorder(index, 'down')} disabled={index === announcements.length - 1} className="text-gray-400 hover:text-blue-500 disabled:opacity-30 transition-colors"><CaretDown size={16} weight="bold" /></button>
+                          </div>
+                        )}
+                        {isOwner(ann) && (
+                          <>
+                            <button onClick={() => handleOpenEdit(ann)} className="p-2 text-blue-500 hover:text-blue-700 transition-colors" title="Edit Announcement">
+                              <PencilSimple size={20} weight="bold" />
+                            </button>
+                            <button onClick={() => handleDelete(ann.id)} className="p-2 text-red-500 hover:text-red-700 transition-colors" title="Delete Announcement">
+                              <Trash size={20} weight="bold" />
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -213,6 +271,35 @@ const Announcements = () => {
                     <input type="date" value={formData.expiresAt} onChange={e => setFormData({...formData, expiresAt: e.target.value})} className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-accent/50 outline-none" />
                   </div>
                 </div>
+
+                {user?.role === 'ADMIN' && (
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-1">Select Scholarship</label>
+                    <select 
+                      value={formData.scholarshipId} 
+                      onChange={e => setFormData({...formData, scholarshipId: e.target.value})} 
+                      required 
+                      className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-accent/50 outline-none bg-white"
+                    >
+                      <option value="" disabled>Select a scholarship</option>
+                      {adminScholarships.map(s => (
+                        <option key={s.id} value={s.id}>{s.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                {user?.role === 'SUPER_ADMIN' && (
+                  <div>
+                    <label className="block text-sm font-bold text-gray-700 mb-1">Scholarship ID (Optional)</label>
+                    <input 
+                      type="number" 
+                      value={formData.scholarshipId} 
+                      onChange={e => setFormData({...formData, scholarshipId: e.target.value})} 
+                      placeholder="Leave blank for system-wide"
+                      className="w-full px-4 py-2 border border-gray-200 rounded-xl focus:ring-2 focus:ring-accent/50 outline-none" 
+                    />
+                  </div>
+                )}
               </div>
               
               <div className="mt-8 flex justify-end gap-3">

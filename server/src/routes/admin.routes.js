@@ -1,7 +1,8 @@
 const express = require('express');
 const router = express.Router();
 const { 
-  getStats, 
+  getStats,
+  getAdminScholarships,
   createScholarship, 
   updateScholarship,
   toggleScholarshipStatus,
@@ -22,6 +23,7 @@ router.use(protect);
 router.use(authorize('ADMIN')); // Strictly Admins only
 
 router.get('/stats', getStats);
+router.get('/scholarships', getAdminScholarships);
 router.post('/scholarships', createScholarship);
 router.put('/scholarships/:id', updateScholarship);
 router.put('/scholarships/:id/toggle', toggleScholarshipStatus);

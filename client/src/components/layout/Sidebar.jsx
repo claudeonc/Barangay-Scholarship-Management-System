@@ -45,6 +45,7 @@ const Sidebar = ({ isOpen, toggleSidebar, navbarVisibleHeight = 64 }) => {
         return [
           { name: 'Dashboard', path: '/superadmin/dashboard', icon: SquaresFour },
           { name: 'Manage Accounts', path: '/superadmin/accounts', icon: User },
+          { name: 'Announcements', path: '/superadmin/announcements', icon: Megaphone },
           { name: 'Log Activity', path: '/superadmin/activity', icon: Clock },
         ];
       default:

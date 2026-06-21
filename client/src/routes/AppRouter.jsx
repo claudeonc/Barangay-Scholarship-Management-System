@@ -92,6 +92,7 @@ const AppRouter = () => {
         <Route element={<PrivateRoute allowedRoles={['SUPER_ADMIN']} />}>
           <Route path="/superadmin/dashboard" element={<SuperAdminDashboard />} />
           <Route path="/superadmin/accounts" element={<ManageAccounts />} />
+          <Route path="/superadmin/announcements" element={<Announcements />} />
           <Route path="/superadmin/activity" element={<LogActivity />} />
         </Route>
 

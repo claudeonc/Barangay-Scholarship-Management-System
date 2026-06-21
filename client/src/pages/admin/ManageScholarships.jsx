@@ -47,7 +47,7 @@ const ManageScholarships = () => {
 
   const fetchScholarships = async () => {
     try {
-      const res = await client.get('/scholarships');
+      const res = await client.get('/admin/scholarships');
       setScholarships(res.data);
       return res.data;
     } catch (err) {
