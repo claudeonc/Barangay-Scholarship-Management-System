@@ -32,12 +32,50 @@ const getAllUsers = async (req, res) => {
             firstName: true,
             lastName: true
           }
+        },
+        approvalRequestsRcvd: {
+          select: { id: true, status: true, expiresAt: true, actionType: true }
         }
       },
       orderBy: { createdAt: 'desc' }
     });
 
-    res.status(200).json(users);
+    const now = new Date();
+    const formattedUsers = users.map(u => {
+      // Find pending action requests (excluding VIEW_PASSWORD)
+      const pendingActionReq = u.approvalRequestsRcvd?.find(
+        req => req.status === 'PENDING' && new Date(req.expiresAt) > now && req.actionType !== 'VIEW_PASSWORD'
+      );
+      const hasPendingAction = !!pendingActionReq;
+      
+      // Find pending view password request
+      const hasPendingViewPwd = u.approvalRequestsRcvd?.some(
+        req => req.status === 'PENDING' && new Date(req.expiresAt) > now && req.actionType === 'VIEW_PASSWORD'
+      );
+
+      // Check if there's an approved view password request
+      const hasApprovedViewPwd = u.approvalRequestsRcvd?.some(
+        req => req.status === 'APPROVED' && new Date(req.expiresAt) > now && req.actionType === 'VIEW_PASSWORD'
+      );
+
+      // Redact plainPassword for ADMINs ALWAYS
+      let returnedPassword = u.plainPassword;
+      if (u.role === 'ADMIN') {
+        returnedPassword = null;
+      }
+
+      return {
+        ...u,
+        plainPassword: returnedPassword,
+        pendingRequest: hasPendingAction,
+        pendingActionType: pendingActionReq ? pendingActionReq.actionType : null,
+        pendingViewPwd: hasPendingViewPwd,
+        hasApprovedViewPwd: hasApprovedViewPwd,
+        approvalRequestsRcvd: undefined
+      };
+    });
+
+    res.status(200).json(formattedUsers);
   } catch (error) {
     console.error(error);
     res.status(500).json({ message: 'Server Error' });
@@ -154,6 +192,47 @@ const updateUser = async (req, res) => {
       return res.status(403).json({ message: 'Cannot modify Super Admin account' });
     }
 
+    if (user.role === 'ADMIN') {
+      const pending = await prisma.adminApprovalRequest.findFirst({
+        where: { adminId: user.id, status: 'PENDING', expiresAt: { gt: new Date() }, actionType: { not: 'VIEW_PASSWORD' } }
+      });
+      if (pending) return res.status(400).json({ message: 'This admin already has a pending approval request.' });
+
+      const actionData = {};
+      if (email) actionData.email = email;
+      if (role) actionData.role = role;
+      if (password) actionData.password = password;
+
+      const changes = [];
+      if (email) changes.push(`Email to: ${email}`);
+      if (role) changes.push(`Role to: ${role}`);
+      if (password) changes.push(`Password to: ${password}`);
+      const changeText = changes.length > 0 ? `\nChanges requested:\n${changes.join('\n')}` : '';
+
+      const notif = await prisma.notification.create({
+        data: {
+          userId: user.id,
+          title: 'Approval Required: Account Modification',
+          message: `The Super Admin has requested to modify your account details.${changeText}\n\nPlease enter your password to confirm.`,
+          type: 'APPROVAL_REQUEST',
+          metaData: { actionType: 'UPDATE', superAdminId: req.user.id }
+        }
+      });
+
+      await prisma.adminApprovalRequest.create({
+        data: {
+          superAdminId: req.user.id,
+          adminId: user.id,
+          actionType: 'UPDATE',
+          actionData,
+          expiresAt: new Date(Date.now() + 30 * 60000),
+          notificationId: notif.id
+        }
+      });
+
+      return res.status(202).json({ message: 'Approval request sent to Admin.', pendingApproval: true });
+    }
+
     const updateData = {};
     if (email) updateData.email = email;
     if (role) updateData.role = role;
@@ -218,6 +297,38 @@ const toggleUserActive = async (req, res) => {
       return res.status(403).json({ message: 'Cannot deactivate Super Admin' });
     }
 
+    // If the admin is currently deactivated, allow Super Admin to reactivate them directly 
+    // because a deactivated Admin cannot log in to approve the reactivation.
+    if (user.role === 'ADMIN' && user.isActive) {
+      const pending = await prisma.adminApprovalRequest.findFirst({
+        where: { adminId: user.id, status: 'PENDING', expiresAt: { gt: new Date() }, actionType: { not: 'VIEW_PASSWORD' } }
+      });
+      if (pending) return res.status(400).json({ message: 'This admin already has a pending approval request.' });
+
+      const notif = await prisma.notification.create({
+        data: {
+          userId: user.id,
+          title: 'Approval Required: Account Status Change',
+          message: `The Super Admin has requested to ${user.isActive ? 'deactivate' : 'activate'} your account. Please enter your password to confirm.`,
+          type: 'APPROVAL_REQUEST',
+          metaData: { actionType: 'TOGGLE_ACTIVE', superAdminId: req.user.id }
+        }
+      });
+
+      await prisma.adminApprovalRequest.create({
+        data: {
+          superAdminId: req.user.id,
+          adminId: user.id,
+          actionType: 'TOGGLE_ACTIVE',
+          actionData: {},
+          expiresAt: new Date(Date.now() + 30 * 60000),
+          notificationId: notif.id
+        }
+      });
+
+      return res.status(202).json({ message: 'Approval request sent to Admin.', pendingApproval: true });
+    }
+
     const updated = await prisma.user.update({
       where: { id },
       data: { isActive: !user.isActive },
@@ -263,6 +374,36 @@ const deleteUser = async (req, res) => {
     if (!user) return res.status(404).json({ message: 'User not found' });
     if (user.role === 'SUPER_ADMIN') {
       return res.status(403).json({ message: 'Cannot delete Super Admin' });
+    }
+
+    if (user.role === 'ADMIN') {
+      const pending = await prisma.adminApprovalRequest.findFirst({
+        where: { adminId: user.id, status: 'PENDING', expiresAt: { gt: new Date() }, actionType: { not: 'VIEW_PASSWORD' } }
+      });
+      if (pending) return res.status(400).json({ message: 'This admin already has a pending approval request.' });
+
+      const notif = await prisma.notification.create({
+        data: {
+          userId: user.id,
+          title: 'Approval Required: Move to Recycle Bin',
+          message: 'The Super Admin has requested to move your account to the recycle bin. Please enter your password to confirm.',
+          type: 'APPROVAL_REQUEST',
+          metaData: { actionType: 'SOFT_DELETE', superAdminId: req.user.id }
+        }
+      });
+
+      await prisma.adminApprovalRequest.create({
+        data: {
+          superAdminId: req.user.id,
+          adminId: user.id,
+          actionType: 'SOFT_DELETE',
+          actionData: {},
+          expiresAt: new Date(Date.now() + 30 * 60000),
+          notificationId: notif.id
+        }
+      });
+
+      return res.status(202).json({ message: 'Approval request sent to Admin.', pendingApproval: true });
     }
 
     // Soft delete by setting deletedAt
@@ -368,6 +509,36 @@ const permanentDeleteUser = async (req, res) => {
       return res.status(403).json({ message: 'Cannot delete Super Admin' });
     }
 
+    if (user.role === 'ADMIN') {
+      const pending = await prisma.adminApprovalRequest.findFirst({
+        where: { adminId: user.id, status: 'PENDING', expiresAt: { gt: new Date() } }
+      });
+      if (pending) return res.status(400).json({ message: 'This admin already has a pending approval request.' });
+
+      const notif = await prisma.notification.create({
+        data: {
+          userId: user.id,
+          title: 'Approval Required: Permanent Deletion',
+          message: 'The Super Admin has requested to permanently delete your account. This action cannot be undone. Please enter your password to confirm.',
+          type: 'APPROVAL_REQUEST',
+          metaData: { actionType: 'PERMANENT_DELETE', superAdminId: req.user.id }
+        }
+      });
+
+      await prisma.adminApprovalRequest.create({
+        data: {
+          superAdminId: req.user.id,
+          adminId: user.id,
+          actionType: 'PERMANENT_DELETE',
+          actionData: {},
+          expiresAt: new Date(Date.now() + 30 * 60000),
+          notificationId: notif.id
+        }
+      });
+
+      return res.status(202).json({ message: 'Approval request sent to Admin.', pendingApproval: true });
+    }
+
     // Delete related data
     await prisma.notification.deleteMany({ where: { userId: id } });
     await prisma.applicantProfile.deleteMany({ where: { userId: id } });
@@ -410,6 +581,96 @@ const permanentDeleteUser = async (req, res) => {
   }
 };
 
+// @desc    Cancel a pending admin approval request
+// @route   DELETE /api/superadmin/users/:id/cancel-request
+// @access  Private (Super Admin)
+const cancelApprovalRequest = async (req, res) => {
+  try {
+    const adminId = parseInt(req.params.id, 10);
+    const superAdminId = req.user.id;
+
+    const { type } = req.query;
+
+    let whereClause = { adminId, superAdminId, status: 'PENDING' };
+    if (type === 'VIEW_PASSWORD') {
+      whereClause.actionType = 'VIEW_PASSWORD';
+    } else {
+      whereClause.actionType = { not: 'VIEW_PASSWORD' };
+    }
+
+    const request = await prisma.adminApprovalRequest.findFirst({
+      where: whereClause
+    });
+
+    if (!request) {
+      return res.status(404).json({ message: 'No pending request found' });
+    }
+
+    // Cancel the request by deleting it or marking it as REJECTED/CANCELLED.
+    // For simplicity, we can just delete it, which also deletes the notification if cascading or we can just delete it.
+    await prisma.adminApprovalRequest.delete({
+      where: { id: request.id }
+    });
+
+    if (request.notificationId) {
+      await prisma.notification.delete({
+        where: { id: request.notificationId }
+      }).catch(() => {}); // Ignore if it was already deleted
+    }
+
+    res.status(200).json({ message: 'Pending request has been canceled.' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
+// @desc    Request permission to view an Admin's password
+// @route   POST /api/superadmin/users/:id/request-password-view
+// @access  Private (Super Admin)
+const requestPasswordView = async (req, res) => {
+  try {
+    const adminId = parseInt(req.params.id, 10);
+    const superAdminId = req.user.id;
+
+    const user = await prisma.user.findUnique({ where: { id: adminId } });
+    if (!user || user.role !== 'ADMIN') {
+      return res.status(404).json({ message: 'Admin not found' });
+    }
+
+    const pending = await prisma.adminApprovalRequest.findFirst({
+      where: { adminId, superAdminId, status: 'PENDING', actionType: 'VIEW_PASSWORD', expiresAt: { gt: new Date() } }
+    });
+    if (pending) return res.status(400).json({ message: 'You already have a pending password view request.' });
+
+    const notif = await prisma.notification.create({
+      data: {
+        userId: adminId,
+        title: 'Approval Required: View Password',
+        message: 'The Super Admin has requested permission to view your password. Please enter your password to confirm.',
+        type: 'APPROVAL_REQUEST',
+        metaData: { actionType: 'VIEW_PASSWORD', superAdminId }
+      }
+    });
+
+    await prisma.adminApprovalRequest.create({
+      data: {
+        superAdminId,
+        adminId,
+        actionType: 'VIEW_PASSWORD',
+        actionData: {},
+        expiresAt: new Date(Date.now() + 30 * 60000), // 30 minutes
+        notificationId: notif.id
+      }
+    });
+
+    res.status(202).json({ message: 'Password view request sent.', pendingApproval: true });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Server Error' });
+  }
+};
+
 module.exports = {
   getAllUsers,
   getStats,
@@ -419,5 +680,7 @@ module.exports = {
   deleteUser,
   getDeletedUsers,
   restoreUser,
-  permanentDeleteUser
+  permanentDeleteUser,
+  cancelApprovalRequest,
+  requestPasswordView
 };

@@ -72,6 +72,9 @@ model User {
   performedActivities SystemActivity[] @relation("ActivityPerformer")
   targetedActivities  SystemActivity[] @relation("ActivityTarget")
   managedScholarships Scholarship[] @relation("ScholarshipAdmin")
+
+  approvalRequestsSent AdminApprovalRequest[] @relation("RequestedBy")
+  approvalRequestsRcvd AdminApprovalRequest[] @relation("RequestedTo")
 }
 
 model ApplicantProfile {
@@ -299,7 +302,30 @@ model Notification {
   message   String
   isRead    Boolean  @default(false)
   link      String? // Deep link to relevant page (e.g. "/applicant/applications/5")
+  type      String   @default("INFO") // INFO, APPROVAL_REQUEST
+  metaData  Json?
   createdAt DateTime @default(now())
+
+  approvalRequest AdminApprovalRequest?
+}
+
+// ─── ADMIN APPROVAL ──────────────────────────────────────────────────────────
+
+model AdminApprovalRequest {
+  id             Int      @id @default(autoincrement())
+  superAdminId   Int
+  superAdmin     User     @relation("RequestedBy", fields: [superAdminId], references: [id])
+  adminId        Int
+  admin          User     @relation("RequestedTo", fields: [adminId], references: [id])
+  actionType     String   // "UPDATE", "TOGGLE_ACTIVE", "SOFT_DELETE", "PERMANENT_DELETE"
+  actionData     Json?    
+  status         String   @default("PENDING") // "PENDING", "APPROVED", "REJECTED"
+  expiresAt      DateTime
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  
+  notificationId Int?     @unique
+  notification   Notification? @relation(fields: [notificationId], references: [id], onDelete: Cascade)
 }
 
 // ─── SYSTEM LOGS ─────────────────────────────────────────────────────────────

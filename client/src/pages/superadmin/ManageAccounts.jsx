@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import client from '../../api/client';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
-import { ArrowLeftIcon as ArrowLeft, CaretDownIcon as CaretDown, MagnifyingGlassIcon as MagnifyingGlass, PlusIcon as Plus, EyeIcon as Eye, EyeSlashIcon as EyeSlash, PencilSimpleIcon as PencilSimple, TrashIcon as Trash, ToggleLeftIcon as ToggleLeft, ToggleRightIcon as ToggleRight, XIcon as X, WarningCircleIcon as WarningCircle, FunnelIcon as Funnel, RecycleIcon as Recycle, ArrowUUpLeftIcon as ArrowUUpLeft, ClockIcon as Clock } from '@phosphor-icons/react';
+import { ArrowLeftIcon as ArrowLeft, CaretDownIcon as CaretDown, MagnifyingGlassIcon as MagnifyingGlass, PlusIcon as Plus, EyeIcon as Eye, EyeSlashIcon as EyeSlash, PencilSimpleIcon as PencilSimple, TrashIcon as Trash, ToggleLeftIcon as ToggleLeft, ToggleRightIcon as ToggleRight, XIcon as X, WarningCircleIcon as WarningCircle, FunnelIcon as Funnel, RecycleIcon as Recycle, ArrowUUpLeftIcon as ArrowUUpLeft, ClockIcon as Clock, LockKeyIcon as LockKey } from '@phosphor-icons/react';
 import { useToast } from '../../context/ToastContext';
 import { useConfirm } from '../../context/ConfirmContext';
 
@@ -22,6 +22,7 @@ const ManageAccounts = () => {
   const [error, setError] = useState('');
   const [togglingId, setTogglingId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
+  const [cancelingId, setCancelingId] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showRecycleBin, setShowRecycleBin] = useState(false);
   const [deletedUsers, setDeletedUsers] = useState([]);
@@ -65,6 +66,10 @@ const ManageAccounts = () => {
 
   useEffect(() => {
     fetchUsers();
+    
+    // Periodically fetch users to automatically clear expired pending icons
+    const interval = setInterval(fetchUsers, 15000);
+    return () => clearInterval(interval);
   }, [roleFilter]);
 
   const handleSearch = (e) => {
@@ -97,7 +102,12 @@ const ManageAccounts = () => {
     setTogglingId(userId);
     try {
       const res = await client.put(`/superadmin/users/${userId}/toggle`);
-      setUsers(prev => prev.map(u => u.id === userId ? { ...u, isActive: res.data.isActive } : u));
+      if (res.status === 202 && res.data.pendingApproval) {
+        addToast(res.data.message, 'info');
+        setUsers(prev => prev.map(u => u.id === userId ? { ...u, pendingRequest: true, pendingActionType: u.isActive ? 'DEACTIVATE_ACCOUNT' : 'ACTIVATE_ACCOUNT' } : u));
+      } else {
+        setUsers(prev => prev.map(u => u.id === userId ? { ...u, isActive: res.data.isActive } : u));
+      }
     } catch (err) {
       addToast(err.response?.data?.message || 'Failed to toggle status', 'error');
     } finally {
@@ -110,8 +120,13 @@ const ManageAccounts = () => {
     if (!confirmed) return;
     setDeletingId(userId);
     try {
-      await client.delete(`/superadmin/users/${userId}`);
-      setUsers(prev => prev.filter(u => u.id !== userId));
+      const res = await client.delete(`/superadmin/users/${userId}`);
+      if (res.status === 202 && res.data.pendingApproval) {
+        addToast(res.data.message, 'info');
+        setUsers(prev => prev.map(u => u.id === userId ? { ...u, pendingRequest: true, pendingActionType: 'SOFT_DELETE' } : u));
+      } else {
+        setUsers(prev => prev.filter(u => u.id !== userId));
+      }
     } catch (err) {
       addToast(err.response?.data?.message || 'Failed to move user to recycle bin', 'error');
     } finally {
@@ -177,14 +192,38 @@ const ManageAccounts = () => {
       if (editingUser.newPassword) updateData.password = editingUser.newPassword;
       if (editingUser.newRole) updateData.role = editingUser.newRole;
 
-      await client.put(`/superadmin/users/${editingUser.id}`, updateData);
+      const res = await client.put(`/superadmin/users/${editingUser.id}`, updateData);
+      if (res.status === 202 && res.data.pendingApproval) {
+        addToast(res.data.message, 'info');
+        setUsers(prev => prev.map(u => u.id === editingUser.id ? { ...u, pendingRequest: true, pendingActionType: 'UPDATE' } : u));
+      } else {
+        await fetchUsers();
+      }
       setShowEditModal(false);
       setEditingUser(null);
-      await fetchUsers();
     } catch (err) {
       setError(err.response?.data?.message || 'Failed to update user');
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleCancelRequest = async (userId, type = 'ACTION', source = 'ACTION') => {
+    setCancelingId(`${userId}-${source}`);
+    try {
+      await client.delete(`/superadmin/users/${userId}/cancel-request?type=${type}`);
+      addToast('Pending request canceled.', 'success');
+      setUsers(prev => prev.map(u => {
+        if (u.id === userId) {
+          if (type === 'VIEW_PASSWORD') return { ...u, pendingViewPwd: false };
+          return { ...u, pendingRequest: false, pendingActionType: null };
+        }
+        return u;
+      }));
+    } catch (err) {
+      addToast(err.response?.data?.message || 'Failed to cancel request', 'error');
+    } finally {
+      setCancelingId(null);
     }
   };
 
@@ -199,7 +238,34 @@ const ManageAccounts = () => {
     setShowEditModal(true);
   };
 
-  const togglePasswordVisibility = (userId) => {
+  const togglePasswordVisibility = async (userId) => {
+    const user = users.find(u => u.id === userId);
+    
+    // If it's an admin without an approved view request
+    if (user && user.role === 'ADMIN' && user.plainPassword === null) {
+      if (user.pendingViewPwd) {
+        const confirmed = await showConfirm(`Do you want to cancel the pending password view request?`);
+        if (confirmed) {
+          await handleCancelRequest(userId, 'VIEW_PASSWORD', 'PASSWORD');
+        }
+        return;
+      }
+
+      const confirmed = await showConfirm(`Request permission to view this Admin's password?`);
+      if (!confirmed) return;
+
+      try {
+        const res = await client.post(`/superadmin/users/${userId}/request-password-view`);
+        if (res.status === 202) {
+          addToast(res.data.message, 'info');
+          setUsers(prev => prev.map(u => u.id === userId ? { ...u, pendingViewPwd: true } : u));
+        }
+      } catch (err) {
+        addToast(err.response?.data?.message || 'Failed to request permission', 'error');
+      }
+      return;
+    }
+
     setVisiblePasswords(prev => ({ ...prev, [userId]: !prev[userId] }));
   };
 
@@ -314,23 +380,44 @@ const ManageAccounts = () => {
                     </span>
                   </td>
                   <td className="px-6 py-4">
-                    <button
-                      onClick={() => handleToggleActive(user.id)}
-                      disabled={togglingId === user.id}
-                      className="flex items-center justify-center mx-auto gap-1.5 cursor-pointer group disabled:opacity-50"
-                      title={user.isActive ? 'Click to deactivate' : 'Click to activate'}
-                    >
-                      {togglingId === user.id ? (
-                        <div className="w-7 h-7 border-2 border-gray-400 border-t-transparent rounded-full animate-spin"></div>
-                      ) : user.isActive ? (
-                        <ToggleRight size={28} weight="fill" className="text-green-500 group-hover:text-green-600 transition-colors" />
-                      ) : (
-                        <ToggleLeft size={28} weight="fill" className="text-gray-300 group-hover:text-gray-400 transition-colors" />
-                      )}
-                      <span className={`text-xs font-medium ${togglingId === user.id ? 'text-gray-500' : user.isActive ? 'text-green-600' : 'text-gray-400'}`}>
-                        {togglingId === user.id ? 'Processing...' : user.isActive ? 'Active' : 'Inactive'}
-                      </span>
-                    </button>
+                    {(() => {
+                      const isPendingToggle = user.pendingActionType === 'ACTIVATE_ACCOUNT' || user.pendingActionType === 'DEACTIVATE_ACCOUNT';
+                      const isDisabled = togglingId === user.id || cancelingId === `${user.id}-STATUS` || (!isPendingToggle && user.pendingRequest);
+                      return (
+                        <button
+                          onClick={() => isPendingToggle ? handleCancelRequest(user.id, 'ACTION', 'STATUS') : handleToggleActive(user.id)}
+                          disabled={isDisabled}
+                          className={`flex items-center justify-center mx-auto gap-1.5 cursor-pointer group ${(!isPendingToggle && user.pendingRequest) ? 'disabled:opacity-50' : ''}`}
+                          title={isPendingToggle ? 'Cancel Pending Request' : (!isPendingToggle && user.pendingRequest) ? 'Pending Admin Approval...' : user.isActive ? 'Click to deactivate' : 'Click to activate'}
+                        >
+                          {togglingId === user.id || cancelingId === `${user.id}-STATUS` ? (
+                            <div className="w-7 h-7 border-2 border-gray-400 border-t-transparent rounded-full animate-spin"></div>
+                          ) : isPendingToggle ? (
+                            <>
+                               <div className="relative w-6 h-6 flex items-center justify-center">
+                                 <Clock size={24} weight="duotone" className="text-amber-500 group-hover:opacity-0 transition-opacity absolute" />
+                                 <X size={20} weight="bold" className="text-red-500 opacity-0 group-hover:opacity-100 transition-opacity absolute" />
+                               </div>
+                               <span className="text-xs font-medium text-amber-700 group-hover:text-red-700 font-bold bg-amber-50 group-hover:bg-red-50 px-2 py-0.5 rounded-full border border-amber-200 group-hover:border-red-200 w-[60px] text-center">
+                                 <span className="block group-hover:hidden">Pending</span>
+                                 <span className="hidden group-hover:block">Cancel</span>
+                               </span>
+                            </>
+                          ) : (
+                            <>
+                              {user.isActive ? (
+                                <ToggleRight size={28} weight="fill" className={`text-green-500 transition-colors ${(!isPendingToggle && user.pendingRequest) ? '' : 'group-hover:text-green-600'}`} />
+                              ) : (
+                                <ToggleLeft size={28} weight="fill" className={`text-gray-300 transition-colors ${(!isPendingToggle && user.pendingRequest) ? '' : 'group-hover:text-gray-400'}`} />
+                              )}
+                              <span className={`text-xs font-medium ${user.isActive ? 'text-green-600' : 'text-gray-400'}`}>
+                                {user.isActive ? 'Active' : 'Inactive'}
+                              </span>
+                            </>
+                          )}
+                        </button>
+                      );
+                    })()}
                   </td>
                   <td className="px-6 py-4 text-sm text-center text-gray-500">
                     {new Date(user.createdAt).toLocaleDateString()}
@@ -339,26 +426,78 @@ const ManageAccounts = () => {
                     <div className="flex items-center justify-center gap-2">
                       <button
                         onClick={() => togglePasswordVisibility(user.id)}
-                        className="p-2 text-gray-400 hover:text-accent hover:bg-accent/5 rounded-lg transition-colors"
-                        title={visiblePasswords[user.id] ? "Hide Password" : "Show Password"}
+                        disabled={user.pendingRequest && !user.pendingViewPwd}
+                        className={`group p-2 rounded-lg transition-colors disabled:opacity-50 ${user.role === 'ADMIN' && user.plainPassword === null && !user.pendingViewPwd ? 'text-amber-500 hover:bg-amber-50' : 'text-gray-400 hover:text-accent hover:bg-accent/5'}`}
+                        title={user.pendingRequest && !user.pendingViewPwd ? "Cannot request while another action is pending" : (user.role === 'ADMIN' && user.plainPassword === null ? (user.pendingViewPwd ? "Cancel Pending Request" : "Request Password View") : (visiblePasswords[user.id] ? "Hide Password" : "Show Password"))}
                       >
-                        {visiblePasswords[user.id] ? <EyeSlash size={18} /> : <Eye size={18} />}
+                        {user.role === 'ADMIN' && user.plainPassword === null ? (
+                          user.pendingViewPwd ? (
+                            cancelingId === `${user.id}-PASSWORD` ? (
+                              <div className="w-[18px] h-[18px] border-2 border-amber-500 border-t-transparent rounded-full animate-spin"></div>
+                            ) : (
+                              <div className="relative w-[18px] h-[18px] flex items-center justify-center">
+                                 <Clock size={18} className="text-amber-500 group-hover:opacity-0 absolute transition-opacity" />
+                                 <X size={16} weight="bold" className="text-red-500 opacity-0 group-hover:opacity-100 absolute transition-opacity" />
+                              </div>
+                            )
+                          ) : <LockKey size={18} />
+                        ) : (
+                          visiblePasswords[user.id] ? <EyeSlash size={18} /> : <Eye size={18} />
+                        )}
                       </button>
-                      <button
-                        onClick={() => openEditModal(user)}
-                        className="p-2 text-gray-400 hover:text-accent hover:bg-accent/5 rounded-lg transition-colors"
-                        title="Edit"
-                      >
-                        <PencilSimple size={18} />
-                      </button>
-                      <button
-                        onClick={() => handleDelete(user.id, user.email)}
-                        disabled={deletingId === user.id}
-                        className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50 flex items-center justify-center"
-                        title="Delete"
-                      >
-                        {deletingId === user.id ? <div className="w-[18px] h-[18px] border-2 border-red-500 border-t-transparent rounded-full animate-spin"></div> : <Trash size={18} />}
-                      </button>
+                      {user.pendingRequest && user.pendingActionType === 'UPDATE' ? (
+                        <button
+                          onClick={() => handleCancelRequest(user.id, 'ACTION', 'ACTION')}
+                          disabled={cancelingId === `${user.id}-ACTION`}
+                          className="group p-2 rounded-lg transition-colors flex items-center justify-center disabled:opacity-50 text-amber-500 hover:bg-red-50"
+                          title="Cancel Edit Request"
+                        >
+                          {cancelingId === `${user.id}-ACTION` ? (
+                            <div className="w-[18px] h-[18px] border-2 border-red-500 border-t-transparent rounded-full animate-spin"></div>
+                          ) : (
+                            <div className="relative w-[18px] h-[18px] flex items-center justify-center">
+                               <Clock size={18} className="text-amber-500 group-hover:opacity-0 absolute transition-opacity" />
+                               <X size={16} weight="bold" className="text-red-500 opacity-0 group-hover:opacity-100 absolute transition-opacity" />
+                            </div>
+                          )}
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => openEditModal(user)}
+                          disabled={user.pendingRequest}
+                          className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors disabled:opacity-50"
+                          title="Edit"
+                        >
+                          <PencilSimple size={18} />
+                        </button>
+                      )}
+                      
+                      {user.pendingRequest && user.pendingActionType === 'SOFT_DELETE' ? (
+                        <button
+                          onClick={() => handleCancelRequest(user.id, 'ACTION', 'ACTION')}
+                          disabled={cancelingId === `${user.id}-ACTION`}
+                          className="group p-2 rounded-lg transition-colors flex items-center justify-center disabled:opacity-50 text-amber-500 hover:bg-red-50"
+                          title="Cancel Delete Request"
+                        >
+                          {cancelingId === `${user.id}-ACTION` ? (
+                            <div className="w-[18px] h-[18px] border-2 border-red-500 border-t-transparent rounded-full animate-spin"></div>
+                          ) : (
+                            <div className="relative w-[18px] h-[18px] flex items-center justify-center">
+                               <Clock size={18} className="text-amber-500 group-hover:opacity-0 absolute transition-opacity" />
+                               <X size={16} weight="bold" className="text-red-500 opacity-0 group-hover:opacity-100 absolute transition-opacity" />
+                            </div>
+                          )}
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => handleDelete(user.id, user.email)}
+                          disabled={user.pendingRequest || deletingId === user.id}
+                          className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors flex items-center justify-center disabled:opacity-50"
+                          title="Delete"
+                        >
+                          {deletingId === user.id ? <div className="w-[18px] h-[18px] border-2 border-red-500 border-t-transparent rounded-full animate-spin"></div> : <Trash size={18} />}
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>

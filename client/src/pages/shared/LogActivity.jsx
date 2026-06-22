@@ -11,7 +11,8 @@ import {
   StarIcon as Star,
   UsersIcon as Users,
   ArrowLeftIcon as ArrowLeft,
-  CalendarBlankIcon as CalendarBlank
+  CalendarBlankIcon as CalendarBlank,
+  ShieldStarIcon as ShieldStar
 } from '@phosphor-icons/react';
 
 const LogActivity = () => {
@@ -24,7 +25,8 @@ const LogActivity = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState('ALL'); // ALL, EVALUATION, DECISION
   const [dateFilter, setDateFilter] = useState('ALL'); // ALL, TODAY, WEEK, MONTH, YEAR
-  const [ownershipFilter, setOwnershipFilter] = useState(user?.role === 'SUPER_ADMIN' ? 'MINE' : 'BOTH'); // BOTH, MINE, OTHERS
+  const [ownershipFilter, setOwnershipFilter] = useState(user?.role === 'SUPER_ADMIN' ? 'MINE' : 'BOTH'); // BOTH, MINE, OTHERS, SUPER_ADMIN
+  const [systemActivities, setSystemActivities] = useState([]);
 
   useEffect(() => {
     const fetchActivities = async () => {
@@ -39,6 +41,20 @@ const LogActivity = () => {
     };
     fetchActivities();
   }, []);
+
+  useEffect(() => {
+    if (user?.role === 'ADMIN') {
+      const fetchSystemActivities = async () => {
+        try {
+          const res = await client.get('/system/activities');
+          setSystemActivities(res.data);
+        } catch (err) {
+          console.error('Failed to fetch system activities', err);
+        }
+      };
+      fetchSystemActivities();
+    }
+  }, [user?.role]);
 
   const getBadge = (activity) => {
     if (activity.type === 'EVALUATION') {
@@ -105,11 +121,39 @@ const LogActivity = () => {
   const myActivities = filteredActivities.filter(a => a.reviewerId === user.id);
   const otherActivities = filteredActivities.filter(a => {
     if (a.reviewerId === user.id) return false;
-    if (user?.role === 'ADMIN') {
-      return a.reviewerRole === 'ADMIN';
-    }
-    return true;
+    return true; // Reviewers see other reviewers' activities
   });
+
+  const filteredSystemActivities = useMemo(() => {
+    if (!systemActivities) return [];
+    return systemActivities.filter(activity => {
+      // Date Filter
+      if (dateFilter !== 'ALL') {
+        const activityDate = new Date(activity.createdAt);
+        const now = new Date();
+        if (dateFilter === 'TODAY' && activityDate.toDateString() !== now.toDateString()) return false;
+        if (dateFilter === 'WEEK') {
+          const startOfWeek = new Date(now);
+          startOfWeek.setDate(now.getDate() - now.getDay());
+          startOfWeek.setHours(0,0,0,0);
+          if (activityDate < startOfWeek) return false;
+        }
+        if (dateFilter === 'MONTH' && (activityDate.getMonth() !== now.getMonth() || activityDate.getFullYear() !== now.getFullYear())) return false;
+        if (dateFilter === 'YEAR' && activityDate.getFullYear() !== now.getFullYear()) return false;
+      }
+      // Search Filter
+      if (searchQuery) {
+        const query = searchQuery.toLowerCase();
+        const searchMatch = 
+          activity.details?.toLowerCase().includes(query) ||
+          activity.action?.toLowerCase().includes(query) ||
+          activity.targetUser?.email?.toLowerCase().includes(query) ||
+          (activity.targetUser?.profile && `${activity.targetUser.profile.firstName} ${activity.targetUser.profile.lastName}`.toLowerCase().includes(query));
+        if (!searchMatch) return false;
+      }
+      return true;
+    });
+  }, [systemActivities, searchQuery, dateFilter]);
 
   const ActivityList = ({ title, icon: Icon, items, emptyMessage }) => (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden flex flex-col h-full">
@@ -165,6 +209,58 @@ const LogActivity = () => {
                     ) : (
                       <div className="w-[38px]"></div>
                     )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+
+  const SystemActivityList = ({ title, icon: Icon, items, emptyMessage }) => (
+    <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden flex flex-col h-full">
+      <div className="px-6 py-4 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
+        <h3 className="font-bold text-gray-900 flex items-center gap-2">
+          <Icon className="text-accent" weight="fill" /> {title}
+        </h3>
+        <span className="text-xs font-medium bg-white px-2.5 py-1 rounded-full text-gray-500 border border-gray-200">
+          {items.length} {items.length === 1 ? 'activity' : 'activities'}
+        </span>
+      </div>
+      
+      <div className="flex-1 overflow-y-auto max-h-[70vh]">
+        {items.length === 0 ? (
+          <div className="p-8 text-center text-gray-400">
+            <p className="text-sm">{emptyMessage}</p>
+          </div>
+        ) : (
+          <ul className="divide-y divide-gray-100">
+            {items.map((activity) => {
+              const targetName = activity.targetUser?.profile ? `${activity.targetUser.profile.firstName} ${activity.targetUser.profile.lastName}` : (activity.targetUser?.email || 'System');
+              const initial = targetName.charAt(0) || '?';
+              return (
+                <li key={activity.id} className="px-6 py-4 flex items-center justify-between hover:bg-gray-50 transition-colors">
+                  <div className="flex items-center gap-4 min-w-0">
+                     <div className="w-10 h-10 bg-accent/10 rounded-full flex items-center justify-center text-accent font-bold text-sm flex-shrink-0">
+                      {initial}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-gray-900 truncate">{activity.action.replace(/_/g, ' ')}</p>
+                      <p className="text-xs text-gray-500 truncate mb-0.5">{activity.details}</p>
+                      <p className="text-xs font-medium text-accent/80 truncate">
+                        Target: {targetName}
+                      </p>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center gap-4 flex-shrink-0">
+                    <div className="flex flex-col items-end">
+                      <span className="text-[10px] text-gray-400 font-medium">
+                        {new Date(activity.createdAt).toLocaleDateString()}
+                      </span>
+                    </div>
                   </div>
                 </li>
               );
@@ -248,9 +344,10 @@ const LogActivity = () => {
               value={ownershipFilter}
               onChange={(e) => setOwnershipFilter(e.target.value)}
             >
-              <option value="BOTH">Show Both</option>
-              <option value="MINE">My Activity Only</option>
-              <option value="OTHERS">{user?.role === 'ADMIN' ? 'Other Admins Only' : 'Other Reviewers Only'}</option>
+              <option value="BOTH">Show All</option>
+              <option value="MINE">My Activity</option>
+              {user?.role === 'REVIEWER' && <option value="OTHERS">Other Reviewers' Activity</option>}
+              {user?.role === 'ADMIN' && <option value="SUPER_ADMIN">Super Admin Activity</option>}
             </select>
           </div>
         )}
@@ -268,12 +365,20 @@ const LogActivity = () => {
               emptyMessage="You haven't made any evaluations or decisions yet." 
             />
           )}
-          {(ownershipFilter === 'BOTH' || ownershipFilter === 'OTHERS') && (
+          {user?.role === 'REVIEWER' && (ownershipFilter === 'BOTH' || ownershipFilter === 'OTHERS') && (
             <ActivityList 
-              title={user?.role === 'ADMIN' ? "Other Admins' Activity" : "Other Reviewers' Activity"} 
+              title="Other Reviewers' Activity"
               icon={Users} 
               items={otherActivities} 
-              emptyMessage={`No activity found from other ${user?.role === 'ADMIN' ? 'admins' : 'reviewers'} matching your criteria.`} 
+              emptyMessage="No activity found from other reviewers matching your criteria." 
+            />
+          )}
+          {user?.role === 'ADMIN' && (ownershipFilter === 'BOTH' || ownershipFilter === 'SUPER_ADMIN') && (
+            <SystemActivityList 
+              title="Super Admin Activity"
+              icon={ShieldStar} 
+              items={filteredSystemActivities} 
+              emptyMessage="No super admin activity found matching your criteria." 
             />
           )}
         </div>

@@ -80,6 +80,7 @@ app.use('/api/grades', require('./routes/grade.routes'));
 app.use('/api/announcements', require('./routes/announcement.routes'));
 app.use('/api/export', require('./routes/export.routes'));
 app.use('/api/superadmin', require('./routes/superadmin.routes'));
+app.use('/api/system', require('./routes/system.routes'));
 app.use('/api/applicant/disbursements', require('./routes/applicant.disbursement.routes'));
 
 app.get('/api/db-push', (req, res) => {

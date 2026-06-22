@@ -88,18 +88,66 @@ const purgeDeletedUsers = async () => {
   }
 };
 
+const cleanupExpiredRequests = async () => {
+  try {
+    const expiredRequests = await prisma.adminApprovalRequest.findMany({
+      where: {
+        status: 'PENDING',
+        expiresAt: { lt: new Date() }
+      },
+      include: {
+        admin: true
+      }
+    });
+
+    if (expiredRequests.length > 0) {
+      for (const req of expiredRequests) {
+        await prisma.adminApprovalRequest.update({
+          where: { id: req.id },
+          data: { status: 'EXPIRED' }
+        });
+
+        const actionLabel = req.actionType === 'UPDATE' ? 'Edit Request' : 
+                            req.actionType === 'SOFT_DELETE' ? 'Delete Request' : 
+                            req.actionType === 'TOGGLE_ACTIVE' ? 'Status Toggle Request' : 
+                            req.actionType === 'VIEW_PASSWORD' ? 'Password View Request' :
+                            'Action Request';
+
+        await prisma.notification.create({
+          data: {
+            userId: req.superAdminId,
+            title: 'Request Expired',
+            message: `Your pending ${actionLabel} for Admin ${req.admin.email} has expired without being acted upon.`,
+            type: 'SYSTEM_ALERT'
+          }
+        });
+      }
+      console.log(`[Cleanup] Successfully expired ${expiredRequests.length} pending admin approval requests.`);
+    }
+  } catch (error) {
+    console.error('[Cleanup] Error running expired requests cleanup job:', error);
+  }
+};
+
 // Start the automated background job
 const startCleanupJob = () => {
   // Run the cleanup immediately on startup
   cleanupUnverifiedUsers();
   purgeDeletedUsers();
+  cleanupExpiredRequests();
   
   // Then run it every hour (1000ms * 60s * 60m)
   setInterval(() => {
     cleanupUnverifiedUsers();
     purgeDeletedUsers();
   }, 60 * 60 * 1000);
-  console.log('Automated cleanup jobs (unverified users & recycle bin) have started (runs every hour).');
+  
+  // Run expired requests cleanup every 1 minute
+  setInterval(() => {
+    cleanupExpiredRequests();
+  }, 60 * 1000);
+  
+  console.log('Automated cleanup jobs (unverified users & recycle bin) have started (runs every hour). Expired request cleanup runs every minute.');
 };
 
 module.exports = { startCleanupJob };

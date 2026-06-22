@@ -10,7 +10,9 @@ const {
   deleteUser,
   getDeletedUsers,
   restoreUser,
-  permanentDeleteUser
+  permanentDeleteUser,
+  cancelApprovalRequest,
+  requestPasswordView
 } = require('../controllers/superadmin.controller');
 
 // All routes require Super Admin authentication
@@ -23,7 +25,9 @@ router.post('/users', createUser);
 router.put('/users/:id', updateUser);
 router.put('/users/:id/restore', restoreUser);
 router.put('/users/:id/toggle', toggleUserActive);
+router.post('/users/:id/request-password-view', requestPasswordView);
 router.delete('/users/:id/permanent', permanentDeleteUser);
+router.delete('/users/:id/cancel-request', cancelApprovalRequest);
 router.delete('/users/:id', deleteUser);
 
 module.exports = router;

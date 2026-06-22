@@ -38,7 +38,7 @@ export const ConfirmProvider = ({ children }) => {
           <div className="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl animate-in zoom-in-95 duration-200">
             <div className="flex justify-between items-start mb-4">
               <div className="flex items-center gap-3">
-                <div className="text-red-600 flex-shrink-0">
+                <div className="text-red-500 flex-shrink-0">
                   <WarningCircle size={36} weight="fill" />
                 </div>
                 <h3 className="text-xl font-bold text-gray-900">Please Confirm</h3>
@@ -64,7 +64,7 @@ export const ConfirmProvider = ({ children }) => {
               </button>
               <button
                 onClick={handleConfirm}
-                className="px-5 py-2.5 bg-red-600 text-white font-bold rounded-xl hover:bg-red-700 transition-colors shadow-sm"
+                className="px-5 py-2.5 bg-red-500 text-white font-bold rounded-xl hover:bg-red-600 transition-colors shadow-sm"
               >
                 Yes, Continue
               </button>
